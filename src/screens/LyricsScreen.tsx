@@ -271,6 +271,8 @@ export function LyricsScreen() {
           cameraOff={room.cameraOff}
           playing={Boolean(playing)}
           unreadChat={room.unreadChat}
+          lyricsActive
+          lyricsDisabled={!video}
           onToggleMute={room.toggleMute}
           onToggleCamera={room.toggleCamera}
           onPlayPause={() => {
@@ -283,6 +285,7 @@ export function LyricsScreen() {
             room.clearUnread()
             room.setScreen('chat')
           }}
+          onLyrics={() => room.setScreen('lyrics')}
         />
       </footer>
     </div>

@@ -155,14 +155,29 @@ export function ChatScreen() {
       </main>
 
       <footer className="flex flex-col items-center gap-gutter-sm pb-gutter-xs landscape:absolute landscape:bottom-gutter-md landscape:right-page-margin landscape:w-[55%]">
-        <button
-          type="button"
-          onClick={() => room.setScreen('watch')}
-          className="inline-flex min-h-touch-target items-center justify-center gap-gutter-xs rounded-full bg-surface-container-high px-gutter-md font-label text-label-sm text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest"
-        >
-          <Icon name="smart_display" className="text-title-md text-primary" />
-          Back to video
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => room.setScreen('watch')}
+            className="inline-flex min-h-touch-target items-center justify-center gap-gutter-xs rounded-full bg-surface-container-high px-gutter-md font-label text-label-sm text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest"
+          >
+            <Icon name="smart_display" className="text-title-md text-primary" />
+            Back to video
+          </button>
+          <button
+            type="button"
+            aria-label="Open lyrics"
+            disabled={!room.playback.video}
+            onClick={() => room.setScreen('lyrics')}
+            className={
+              room.playback.video
+                ? 'inline-flex min-h-touch-target items-center justify-center rounded-full bg-surface-container-high px-gutter-md font-label text-label-sm text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest'
+                : 'inline-flex min-h-touch-target items-center justify-center rounded-full bg-surface-container px-gutter-md font-label text-label-sm text-on-surface-variant opacity-50'
+            }
+          >
+            Lyrics
+          </button>
+        </div>
         <form
           className="flex w-full items-center gap-gutter-sm"
           onSubmit={(e) => {

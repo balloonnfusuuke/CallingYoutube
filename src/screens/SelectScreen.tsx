@@ -268,6 +268,7 @@ export function SelectScreen() {
           playing={room.playback.playing}
           searchActive
           unreadChat={room.unreadChat}
+          lyricsDisabled={!room.playback.video}
           onToggleMute={room.toggleMute}
           onToggleCamera={room.toggleCamera}
           onPlayPause={() => {
@@ -280,6 +281,7 @@ export function SelectScreen() {
             room.clearUnread()
             room.setScreen('chat')
           }}
+          onLyrics={() => room.setScreen('lyrics')}
         />
       </footer>
     </div>

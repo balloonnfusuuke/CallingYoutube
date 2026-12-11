@@ -82,12 +82,14 @@ export function WatchScreen() {
           cameraOff={cameraOff}
           playing={false}
           unreadChat={unreadChat}
+          lyricsDisabled
           onToggleMute={toggleMute}
           onToggleCamera={toggleCamera}
           onPlayPause={() => setScreen('select')}
           onNext={nextTrack}
           onSearch={() => setScreen('select')}
           onChat={() => setScreen('chat')}
+          onLyrics={() => setScreen('lyrics')}
         />
       </div>
     )
@@ -200,6 +202,7 @@ export function WatchScreen() {
               room.clearUnread()
               setScreen('chat')
             }}
+            onLyrics={() => setScreen('lyrics')}
           />
         </main>
       </div>

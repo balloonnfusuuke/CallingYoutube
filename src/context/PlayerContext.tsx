@@ -37,6 +37,9 @@ const DRIFT_SEEK_SEC = 1.5
 
 export function PlayerHost({ children }: { children: ReactNode }) {
   const room = useRoom()
+  const roomRef = useRef(room)
+  roomRef.current = room
+
   const [syncingStart, setSyncingStart] = useState(false)
   const [frameStyle, setFrameStyle] = useState<CSSProperties>({
     position: 'fixed',
@@ -83,24 +86,19 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       if (hs && !hs.started && (next === 'cued' || next === 'paused')) {
         markLocalReadyRef.current()
       }
-      // During remote-driven ops or handshake, do not emit sync side-effects.
-      if (room.suppressPlayerEventsRef.current) return
+      const r = roomRef.current
+      if (r.suppressPlayerEventsRef.current) return
       if (hs && !hs.started) return
-      // Buffering must NOT pause the partner (that caused alternating stop).
       if (next === 'buffering') {
         syncLog('local-buffering', { ignore: true })
         return
       }
       if (next === 'ended') {
-        room.nextTrack()
+        r.nextTrack()
       }
     },
   })
 
-  /**
-   * Leader: when both ready (or forced), emit go and start.
-   * Follower: wait for go; timeout path starts locally if go never arrives.
-   */
   const tryStart = useCallback(() => {
     const hs = handshakeRef.current
     if (!hs || hs.started) return
@@ -115,10 +113,11 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     if (hs.timer) window.clearTimeout(hs.timer)
     setSyncingStart(false)
     syncLog('leader-go', { seq: hs.seq, videoId: hs.videoId, at: hs.at })
-    room.broadcastGo(hs.seq, hs.videoId, hs.at)
+    const r = roomRef.current
+    r.broadcastGo(hs.seq, hs.videoId, hs.at)
     startPlayback(hs.at)
-    room.confirmPlaybackStarted(hs.videoId, hs.at)
-  }, [room, startPlayback])
+    r.confirmPlaybackStarted(hs.videoId, hs.at)
+  }, [startPlayback])
 
   const markLocalReady = useCallback(() => {
     const hs = handshakeRef.current
@@ -129,9 +128,9 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       videoId: hs.videoId,
       isLeader: hs.isLeader,
     })
-    room.broadcastPlayerReady(hs.seq, hs.videoId)
+    roomRef.current.broadcastPlayerReady(hs.seq, hs.videoId)
     tryStart()
-  }, [room, tryStart])
+  }, [tryStart])
 
   tryStartRef.current = tryStart
   markLocalReadyRef.current = markLocalReady
@@ -149,12 +148,13 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       videoId: hs.videoId,
       isLeader: hs.isLeader,
     })
+    const r = roomRef.current
     if (hs.isLeader) {
-      room.broadcastGo(hs.seq, hs.videoId, hs.at)
+      r.broadcastGo(hs.seq, hs.videoId, hs.at)
     }
     startPlayback(hs.at)
-    room.confirmPlaybackStarted(hs.videoId, hs.at)
-  }, [room, startPlayback])
+    r.confirmPlaybackStarted(hs.videoId, hs.at)
+  }, [startPlayback])
 
   const beginHandshake = useCallback(
     (seq: number, videoId: string, at: number, isLeader: boolean) => {
@@ -192,6 +192,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     [cueVideo, forceStartAfterTimeout, playerRef],
   )
 
+  // Keep bridge registered across RoomContext identity churn (heartbeat/playback).
   useEffect(() => {
     const bridge: PlayerBridge = {
       beginHandshake,
@@ -205,6 +206,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       },
       onGo: (seq, videoId, at) => {
         const hs = handshakeRef.current
+        const r = roomRef.current
         if (hs && hs.seq === seq) {
           if (hs.started) {
             syncLog('go-dup-ignored', { seq, videoId })
@@ -215,10 +217,9 @@ export function PlayerHost({ children }: { children: ReactNode }) {
           setSyncingStart(false)
           syncLog('go-apply', { seq, videoId, at, role: 'handshake' })
           startPlayback(at)
-          room.confirmPlaybackStarted(videoId, at)
+          r.confirmPlaybackStarted(videoId, at)
           return
         }
-        // Late / out-of-handshake go: still honor authoritative start.
         setSyncingStart(false)
         syncLog('go-apply', { seq, videoId, at, role: 'late' })
         withSuppress((p) => {
@@ -230,7 +231,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
           }
           p.playVideo()
         })
-        room.confirmPlaybackStarted(videoId, at)
+        r.confirmPlaybackStarted(videoId, at)
       },
       pause,
       resume,
@@ -243,13 +244,12 @@ export function PlayerHost({ children }: { children: ReactNode }) {
         })
       },
     }
-    room.registerPlayerBridge(bridge)
-    return () => room.registerPlayerBridge(null)
+    roomRef.current.registerPlayerBridge(bridge)
+    return () => roomRef.current.registerPlayerBridge(null)
   }, [
     beginHandshake,
     pause,
     resume,
-    room,
     seek,
     startPlayback,
     stop,
@@ -257,7 +257,6 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     playerRef,
   ])
 
-  // Heartbeat: position rebroadcast only. Never issues play/pause.
   const lastHb = useRef(0)
   useEffect(() => {
     if (syncingStart) return
@@ -265,22 +264,24 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     const now = Date.now()
     if (now - lastHb.current < 2000) return
     lastHb.current = now
-    room.reportLocalTime(
+    const r = roomRef.current
+    r.reportLocalTime(
       currentTime,
       status === 'playing',
-      room.playback.video?.videoId ?? null,
+      r.playback.video?.videoId ?? null,
     )
-  }, [currentTime, room, status, syncingStart])
+  }, [currentTime, status, syncingStart])
 
+  const applyRemoteCommand = room.applyRemoteCommand
+  const playbackVideoId = room.playback.video?.videoId
   useEffect(() => {
-    const msg = room.applyRemoteCommand
+    const msg = applyRemoteCommand
     if (!msg || msg.type !== 'heartbeat') return
-    const videoId = room.playback.video?.videoId
-    if (!msg.videoId || msg.videoId !== videoId) {
-      room.consumeRemoteCommand()
+    const r = roomRef.current
+    if (!msg.videoId || msg.videoId !== playbackVideoId) {
+      r.consumeRemoteCommand()
       return
     }
-    // Only catch up if we are behind. Never pause/play from heartbeat.
     const local = playerRef.current?.getCurrentTime?.() ?? 0
     const behind = msg.at - local
     if (behind > DRIFT_SEEK_SEC) {
@@ -289,10 +290,9 @@ export function PlayerHost({ children }: { children: ReactNode }) {
         p.seekTo(msg.at, true)
       })
     }
-    room.consumeRemoteCommand()
-  }, [room, playerRef, withSuppress])
+    r.consumeRemoteCommand()
+  }, [applyRemoteCommand, playbackVideoId, playerRef, withSuppress])
 
-  // Keep iframe DOM stable; only move the wrapper via CSS to the Watch slot.
   const visible = room.screen === 'watch' && Boolean(room.playback.video)
   useEffect(() => {
     const update = () => {

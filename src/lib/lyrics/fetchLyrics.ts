@@ -237,6 +237,17 @@ async function translateAndStore(
   return job.promise
 }
 
+/** Defer so prepare/go handshake is not delayed by LRCLIB / translate work. */
 export function prefetchLyrics(video: VideoItem) {
-  void ensureLyrics(video)
+  const run = () => {
+    void ensureLyrics(video)
+  }
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+  }
+  if (typeof w.requestIdleCallback === 'function') {
+    w.requestIdleCallback(run, { timeout: 1500 })
+  } else {
+    w.setTimeout(run, 0)
+  }
 }
