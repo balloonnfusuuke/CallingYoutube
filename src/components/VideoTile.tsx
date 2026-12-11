@@ -29,6 +29,28 @@ export function VideoTile({
     const el = ref.current
     if (!el) return
     el.srcObject = stream
+    if (stream) {
+      el.muted = muted
+      const play = () => {
+        void el.play().catch((err) => {
+          console.warn('[wt-peer] video.play-blocked', {
+            muted,
+            err: String(err),
+          })
+        })
+      }
+      play()
+      el.addEventListener('loadedmetadata', play)
+      stream.getTracks().forEach((track) => {
+        track.addEventListener('unmute', play)
+      })
+      return () => {
+        el.removeEventListener('loadedmetadata', play)
+        stream.getTracks().forEach((track) => {
+          track.removeEventListener('unmute', play)
+        })
+      }
+    }
   }, [stream])
 
   return (

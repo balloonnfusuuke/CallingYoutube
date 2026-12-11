@@ -33,6 +33,8 @@ type RoomContextValue = {
   role: 'host' | 'guest' | null
   error: string | null
   partnerHere: boolean
+  dataReady: boolean
+  mediaReady: boolean
   localStream: MediaStream | null
   remoteStream: MediaStream | null
   muted: boolean
@@ -302,6 +304,8 @@ export function RoomProvider({
     localStream,
     muted,
     cameraOff,
+    link,
+    dataReady,
     join: connectJoin,
     leave: connectLeave,
     send,
@@ -316,6 +320,7 @@ export function RoomProvider({
 
   const sendRef = useRef(send)
   sendRef.current = send
+  const pendingPlayRef = useRef<VideoItem | null>(null)
 
   useEffect(() => {
     if (!joined) return
@@ -324,6 +329,26 @@ export function RoomProvider({
       setScreen((s) => (s === 'waiting' || s === 'entry' ? 'watch' : s))
     }
   }, [joined, phase])
+
+  // If user picked a song before the data channel opened, start prepare once linked.
+  useEffect(() => {
+    if (!dataReady || !pendingPlayRef.current) return
+    const video = pendingPlayRef.current
+    pendingPlayRef.current = null
+    const s = bumpSeq()
+    const t = Date.now()
+    setPlayback({ video, playing: false, position: 0, updatedAt: t })
+    setRecent(pushRecentlyPlayed(video))
+    setHandshakeSyncing(true)
+    send({
+      type: 'prepare',
+      t,
+      seq: s,
+      video,
+      at: 0,
+    })
+    bridgeRef.current?.beginHandshake(s, video.videoId, 0)
+  }, [dataReady, send])
 
   const join = useCallback(async () => {
     setJoined(true)
@@ -350,12 +375,20 @@ export function RoomProvider({
 
   const playVideo = useCallback(
     (video: VideoItem) => {
+      setScreen('watch')
+      setRecent(pushRecentlyPlayed(video))
+      setPlayback({ video, playing: false, position: 0, updatedAt: Date.now() })
+      setHandshakeSyncing(true)
+
+      // Do not start solo playback when the peer data channel is down.
+      if (!dataReady) {
+        pendingPlayRef.current = video
+        return
+      }
+
       const s = bumpSeq()
       const t = Date.now()
-      setPlayback({ video, playing: false, position: 0, updatedAt: t })
-      setRecent(pushRecentlyPlayed(video))
-      setScreen('watch')
-      setHandshakeSyncing(true)
+      pendingPlayRef.current = null
       broadcast({
         type: 'prepare',
         t,
@@ -365,7 +398,7 @@ export function RoomProvider({
       })
       bridgeRef.current?.beginHandshake(s, video.videoId, 0)
     },
-    [broadcast],
+    [broadcast, dataReady],
   )
 
   const pausePlayback = useCallback(() => {
@@ -410,12 +443,16 @@ export function RoomProvider({
       return
     }
     const [head, ...rest] = q
-    const s = bumpSeq()
-    const t = Date.now()
     setQueue(rest)
-    setPlayback({ video: head, playing: false, position: 0, updatedAt: t })
+    setPlayback({ video: head, playing: false, position: 0, updatedAt: Date.now() })
     setRecent(pushRecentlyPlayed(head))
     setHandshakeSyncing(true)
+    if (!dataReady) {
+      pendingPlayRef.current = head
+      return
+    }
+    const s = bumpSeq()
+    const t = Date.now()
     broadcast({
       type: 'prepare',
       t,
@@ -425,7 +462,7 @@ export function RoomProvider({
       queue: rest,
     })
     bridgeRef.current?.beginHandshake(s, head.videoId, 0)
-  }, [broadcast, pausePlayback])
+  }, [broadcast, dataReady, pausePlayback])
 
   const addToQueue = useCallback(
     (video: VideoItem) => {
@@ -561,11 +598,16 @@ export function RoomProvider({
     )
   }, [])
 
-  const partnerHere = phase === 'connected' && Boolean(remoteStream)
+  const mediaReady = link.mediaOpen && Boolean(remoteStream)
+  const partnerHere = dataReady
   const syncLabel: RoomContextValue['syncLabel'] =
     phase === 'reconnecting'
       ? 'Reconnecting'
-      : partnerBuffering || applyingRemote || handshakeSyncing
+      : !dataReady ||
+          !mediaReady ||
+          partnerBuffering ||
+          applyingRemote ||
+          handshakeSyncing
         ? 'Syncing'
         : 'In sync'
 
@@ -578,6 +620,8 @@ export function RoomProvider({
       role,
       error,
       partnerHere,
+      dataReady,
+      mediaReady,
       localStream,
       remoteStream,
       muted,
@@ -623,6 +667,8 @@ export function RoomProvider({
       role,
       error,
       partnerHere,
+      dataReady,
+      mediaReady,
       localStream,
       remoteStream,
       muted,

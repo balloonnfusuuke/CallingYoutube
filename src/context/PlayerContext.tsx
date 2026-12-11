@@ -124,7 +124,9 @@ export function PlayerHost({ children }: { children: ReactNode }) {
         videoId,
         at,
         localReady: false,
-        remoteReady: !room.partnerHere,
+        // Always wait for the partner's player-ready (or the 5s timeout).
+        // Never treat "no video tile yet" as remote-ready — that caused solo play.
+        remoteReady: false,
         started: false,
       }
       setSyncingStart(true)
@@ -149,7 +151,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
         }
       }, 400)
     },
-    [cueVideo, playerRef, room.partnerHere],
+    [cueVideo, playerRef],
   )
 
   useEffect(() => {
