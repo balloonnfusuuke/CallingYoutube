@@ -39,9 +39,21 @@ export function WatchScreen() {
   const label = syncingStart ? 'Syncing' : syncLabel
 
   if (!playback.video) {
+    const emptyLabel = syncingStart ? 'Syncing' : syncLabel
     return (
       <div className="flex min-h-dvh flex-col px-page-margin py-gutter-xl">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <span className="inline-flex items-center gap-gutter-xs">
+            <span
+              className={`inline-block h-1.5 w-1.5 rounded-full ${emptyLabel === 'In sync' ? 'bg-primary' : 'bg-on-surface-variant'}`}
+              aria-hidden
+            />
+            <span
+              className={`font-label text-label-sm ${emptyLabel === 'In sync' ? 'text-primary' : 'text-on-surface-variant'}`}
+            >
+              {emptyLabel}
+            </span>
+          </span>
           <button
             type="button"
             onClick={leave}

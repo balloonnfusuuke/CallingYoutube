@@ -15,6 +15,7 @@ import {
 } from '../hooks/usePersistentYouTube'
 import { PREPARE_WAIT_MS } from '../lib/messages'
 import type { PlayerBridge } from '../lib/playerBridge'
+import { syncLog } from '../lib/peerLog'
 import { useRoom } from './RoomContext'
 
 type PlayerContextValue = {
@@ -31,6 +32,8 @@ type PlayerContextValue = {
 const PlayerContext = createContext<PlayerContextValue | null>(null)
 
 export const PLAYER_SLOT_ID = 'wt-player-slot'
+
+const DRIFT_SEEK_SEC = 1.5
 
 export function PlayerHost({ children }: { children: ReactNode }) {
   const room = useRoom()
@@ -52,6 +55,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     localReady: boolean
     remoteReady: boolean
     started: boolean
+    isLeader: boolean
     timer?: number
   } | null>(null)
 
@@ -79,10 +83,12 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       if (hs && !hs.started && (next === 'cued' || next === 'paused')) {
         markLocalReadyRef.current()
       }
+      // During remote-driven ops or handshake, do not emit sync side-effects.
       if (room.suppressPlayerEventsRef.current) return
       if (hs && !hs.started) return
+      // Buffering must NOT pause the partner (that caused alternating stop).
       if (next === 'buffering') {
-        room.reportBuffering()
+        syncLog('local-buffering', { ignore: true })
         return
       }
       if (next === 'ended') {
@@ -91,15 +97,26 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     },
   })
 
+  /**
+   * Leader: when both ready (or forced), emit go and start.
+   * Follower: wait for go; timeout path starts locally if go never arrives.
+   */
   const tryStart = useCallback(() => {
     const hs = handshakeRef.current
     if (!hs || hs.started) return
     if (!(hs.localReady && hs.remoteReady)) return
+
+    if (!hs.isLeader) {
+      syncLog('follower-wait-go', { seq: hs.seq, videoId: hs.videoId })
+      return
+    }
+
     hs.started = true
     if (hs.timer) window.clearTimeout(hs.timer)
     setSyncingStart(false)
-    startPlayback(hs.at)
+    syncLog('leader-go', { seq: hs.seq, videoId: hs.videoId, at: hs.at })
     room.broadcastGo(hs.seq, hs.videoId, hs.at)
+    startPlayback(hs.at)
     room.confirmPlaybackStarted(hs.videoId, hs.at)
   }, [room, startPlayback])
 
@@ -107,6 +124,11 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     const hs = handshakeRef.current
     if (!hs || hs.started || hs.localReady) return
     hs.localReady = true
+    syncLog('local-ready', {
+      seq: hs.seq,
+      videoId: hs.videoId,
+      isLeader: hs.isLeader,
+    })
     room.broadcastPlayerReady(hs.seq, hs.videoId)
     tryStart()
   }, [room, tryStart])
@@ -114,8 +136,28 @@ export function PlayerHost({ children }: { children: ReactNode }) {
   tryStartRef.current = tryStart
   markLocalReadyRef.current = markLocalReady
 
+  const forceStartAfterTimeout = useCallback(() => {
+    const hs = handshakeRef.current
+    if (!hs || hs.started) return
+    hs.localReady = true
+    hs.remoteReady = true
+    hs.started = true
+    if (hs.timer) window.clearTimeout(hs.timer)
+    setSyncingStart(false)
+    syncLog('timeout-start', {
+      seq: hs.seq,
+      videoId: hs.videoId,
+      isLeader: hs.isLeader,
+    })
+    if (hs.isLeader) {
+      room.broadcastGo(hs.seq, hs.videoId, hs.at)
+    }
+    startPlayback(hs.at)
+    room.confirmPlaybackStarted(hs.videoId, hs.at)
+  }, [room, startPlayback])
+
   const beginHandshake = useCallback(
-    (seq: number, videoId: string, at: number) => {
+    (seq: number, videoId: string, at: number, isLeader: boolean) => {
       if (handshakeRef.current?.timer) {
         window.clearTimeout(handshakeRef.current.timer)
       }
@@ -124,19 +166,15 @@ export function PlayerHost({ children }: { children: ReactNode }) {
         videoId,
         at,
         localReady: false,
-        // Always wait for the partner's player-ready (or the 5s timeout).
-        // Never treat "no video tile yet" as remote-ready — that caused solo play.
         remoteReady: false,
         started: false,
+        isLeader,
       }
       setSyncingStart(true)
+      syncLog('prepare', { seq, videoId, at, isLeader })
       cueVideo(videoId, at)
       handshakeRef.current.timer = window.setTimeout(() => {
-        const hs = handshakeRef.current
-        if (!hs || hs.started) return
-        hs.localReady = true
-        hs.remoteReady = true
-        tryStartRef.current()
+        forceStartAfterTimeout()
       }, PREPARE_WAIT_MS)
       window.setTimeout(() => {
         const p = playerRef.current
@@ -151,7 +189,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
         }
       }, 400)
     },
-    [cueVideo, playerRef],
+    [cueVideo, forceStartAfterTimeout, playerRef],
   )
 
   useEffect(() => {
@@ -162,20 +200,27 @@ export function PlayerHost({ children }: { children: ReactNode }) {
         if (!hs || hs.started) return
         if (hs.seq !== seq || hs.videoId !== videoId) return
         hs.remoteReady = true
+        syncLog('remote-ready', { seq, videoId, isLeader: hs.isLeader })
         tryStartRef.current()
       },
       onGo: (seq, videoId, at) => {
         const hs = handshakeRef.current
-        if (hs && hs.seq === seq && !hs.started) {
+        if (hs && hs.seq === seq) {
+          if (hs.started) {
+            syncLog('go-dup-ignored', { seq, videoId })
+            return
+          }
           hs.started = true
           if (hs.timer) window.clearTimeout(hs.timer)
           setSyncingStart(false)
+          syncLog('go-apply', { seq, videoId, at, role: 'handshake' })
           startPlayback(at)
           room.confirmPlaybackStarted(videoId, at)
           return
         }
-        if (hs?.started && hs.seq === seq) return
+        // Late / out-of-handshake go: still honor authoritative start.
         setSyncingStart(false)
+        syncLog('go-apply', { seq, videoId, at, role: 'late' })
         withSuppress((p) => {
           const data = p.getVideoData?.()
           if (data?.video_id !== videoId) {
@@ -192,11 +237,9 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       seek,
       stop,
       getCurrentTime: () => playerRef.current?.getCurrentTime?.() ?? 0,
-      applySeekDrift: (at, playing) => {
+      applySeekDrift: (at) => {
         withSuppress((p) => {
           p.seekTo(at, true)
-          if (playing) p.playVideo()
-          else p.pauseVideo()
         })
       },
     }
@@ -214,6 +257,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     playerRef,
   ])
 
+  // Heartbeat: position rebroadcast only. Never issues play/pause.
   const lastHb = useRef(0)
   useEffect(() => {
     if (syncingStart) return
@@ -236,12 +280,13 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       room.consumeRemoteCommand()
       return
     }
+    // Only catch up if we are behind. Never pause/play from heartbeat.
     const local = playerRef.current?.getCurrentTime?.() ?? 0
-    if (Math.abs(local - msg.at) > 1.5) {
+    const behind = msg.at - local
+    if (behind > DRIFT_SEEK_SEC) {
+      syncLog('drift-seek', { local, remote: msg.at, behind })
       withSuppress((p) => {
         p.seekTo(msg.at, true)
-        if (msg.playing) p.playVideo()
-        else p.pauseVideo()
       })
     }
     room.consumeRemoteCommand()

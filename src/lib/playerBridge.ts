@@ -1,5 +1,5 @@
 export type PlayerBridge = {
-  beginHandshake: (seq: number, videoId: string, at: number) => void
+  beginHandshake: (seq: number, videoId: string, at: number, isLeader: boolean) => void
   onRemotePlayerReady: (seq: number, videoId: string) => void
   onGo: (seq: number, videoId: string, at: number) => void
   pause: () => void
@@ -7,5 +7,6 @@ export type PlayerBridge = {
   seek: (at: number) => void
   stop: () => void
   getCurrentTime: () => number
-  applySeekDrift: (at: number, playing: boolean) => void
+  /** Position-only catch-up; never pause/play from drift. */
+  applySeekDrift: (at: number) => void
 }
