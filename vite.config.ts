@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
-import { handleSearchRequest } from './server/searchHandler.ts'
+import { handleSearchRequest } from './server/searchHandler'
 
 function searchApiPlugin(): Plugin {
   return {

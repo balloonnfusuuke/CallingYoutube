@@ -84,6 +84,30 @@ export type WireMessage =
       playing: boolean
     }
   | {
+      /** Cue a video and wait for both sides before playing. */
+      type: 'prepare'
+      t: number
+      seq: number
+      video: VideoItem
+      at: number
+      queue?: QueueItem[]
+    }
+  | {
+      /** Local player finished cueing and can start. */
+      type: 'player-ready'
+      t: number
+      seq: number
+      videoId: string
+    }
+  | {
+      /** Both sides (or timeout) — start playback now. */
+      type: 'go'
+      t: number
+      seq: number
+      videoId: string
+      at: number
+    }
+  | {
       type: 'heartbeat'
       t: number
       seq: number
@@ -118,3 +142,5 @@ export function isNewer(incoming: { t: number; seq: number }, current: { t: numb
   if (incoming.t !== current.t) return incoming.t > current.t
   return incoming.seq >= current.seq
 }
+
+export const PREPARE_WAIT_MS = 5000

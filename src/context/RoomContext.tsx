@@ -16,6 +16,7 @@ import {
   type PlaybackState,
   type WireMessage,
 } from '../lib/messages'
+import type { PlayerBridge } from '../lib/playerBridge'
 import type { QueueItem, VideoItem } from '../lib/search/types'
 import {
   useRoomConnection,
@@ -43,6 +44,7 @@ type RoomContextValue = {
   unreadChat: number
   syncLabel: 'In sync' | 'Syncing' | 'Reconnecting'
   applyingRemote: boolean
+  joined: boolean
   join: () => Promise<void>
   leave: () => void
   toggleMute: () => void
@@ -63,6 +65,11 @@ type RoomContextValue = {
   reportReady: (at: number) => void
   applyRemoteCommand: WireMessage | null
   consumeRemoteCommand: () => void
+  registerPlayerBridge: (bridge: PlayerBridge | null) => void
+  broadcastPlayerReady: (seq: number, videoId: string) => void
+  broadcastGo: (seq: number, videoId: string, at: number) => void
+  confirmPlaybackStarted: (videoId: string, at: number) => void
+  suppressPlayerEventsRef: React.MutableRefObject<boolean>
 }
 
 const RoomContext = createContext<RoomContextValue | null>(null)
@@ -93,12 +100,15 @@ export function RoomProvider({
   const [applyRemoteCommand, setApplyRemoteCommand] = useState<WireMessage | null>(null)
   const [applyingRemote, setApplyingRemote] = useState(false)
   const [partnerBuffering, setPartnerBuffering] = useState(false)
+  const [handshakeSyncing, setHandshakeSyncing] = useState(false)
 
   const seqRef = useRef(0)
   const lastRemoteMetaRef = useRef({ t: 0, seq: 0 })
   const playbackRef = useRef(playback)
   const queueRef = useRef(queue)
   const screenRef = useRef(screen)
+  const bridgeRef = useRef<PlayerBridge | null>(null)
+  const suppressPlayerEventsRef = useRef(false)
   playbackRef.current = playback
   queueRef.current = queue
   screenRef.current = screen
@@ -146,15 +156,18 @@ export function RoomProvider({
       setPlayback(msg.snapshot.playback)
       setQueue(msg.snapshot.queue)
       if (msg.snapshot.playback.video) {
-        setApplyRemoteCommand({
-          type: 'load',
-          t: msg.t,
-          seq: msg.seq,
-          video: msg.snapshot.playback.video,
-          at: msg.snapshot.playback.position,
-          playing: msg.snapshot.playback.playing,
-        })
-        setApplyingRemote(true)
+        const v = msg.snapshot.playback.video
+        if (msg.snapshot.playback.playing) {
+          setHandshakeSyncing(true)
+          bridgeRef.current?.beginHandshake(
+            msg.seq,
+            v.videoId,
+            msg.snapshot.playback.position,
+          )
+        } else {
+          bridgeRef.current?.beginHandshake(msg.seq, v.videoId, msg.snapshot.playback.position)
+          // stay paused — mark remote ready so we don't wait forever? just cue
+        }
       }
       return
     }
@@ -163,6 +176,7 @@ export function RoomProvider({
       setPartnerBuffering(true)
       setApplyRemoteCommand(msg)
       setApplyingRemote(true)
+      bridgeRef.current?.pause()
       return
     }
 
@@ -170,6 +184,42 @@ export function RoomProvider({
       setPartnerBuffering(false)
       setApplyRemoteCommand(msg)
       setApplyingRemote(true)
+      return
+    }
+
+    if (msg.type === 'player-ready') {
+      bridgeRef.current?.onRemotePlayerReady(msg.seq, msg.videoId)
+      return
+    }
+
+    if (msg.type === 'go') {
+      bridgeRef.current?.onGo(msg.seq, msg.videoId, msg.at)
+      setHandshakeSyncing(false)
+      setPlayback((p) =>
+        p.video?.videoId === msg.videoId
+          ? { ...p, playing: true, position: msg.at, updatedAt: msg.t }
+          : p,
+      )
+      return
+    }
+
+    if (msg.type === 'prepare') {
+      lastRemoteMetaRef.current = { t: msg.t, seq: msg.seq }
+      seqRef.current = Math.max(seqRef.current, msg.seq)
+      setSeq(seqRef.current)
+      if (msg.queue) setQueue(msg.queue)
+      setPlayback({
+        video: msg.video,
+        playing: false,
+        position: msg.at,
+        updatedAt: msg.t,
+      })
+      setRecent(pushRecentlyPlayed(msg.video))
+      setHandshakeSyncing(true)
+      if (screenRef.current === 'waiting' || screenRef.current === 'entry') {
+        setScreen('watch')
+      }
+      bridgeRef.current?.beginHandshake(msg.seq, msg.video.videoId, msg.at)
       return
     }
 
@@ -192,31 +242,22 @@ export function RoomProvider({
       return
     }
 
+    // Legacy load/next still accepted (treat as prepare)
     if (msg.type === 'load' || msg.type === 'next') {
-      if (msg.type === 'load') {
+      if (msg.type === 'next') setQueue(msg.queue)
+      if (msg.video) {
         setPlayback({
           video: msg.video,
-          playing: msg.playing,
+          playing: false,
           position: msg.at,
           updatedAt: msg.t,
         })
-        if (msg.video) {
-          setRecent(pushRecentlyPlayed(msg.video))
+        setRecent(pushRecentlyPlayed(msg.video))
+        setHandshakeSyncing(true)
+        if (screenRef.current === 'waiting' || screenRef.current === 'entry') {
+          setScreen('watch')
         }
-      } else {
-        setPlayback({
-          video: msg.video,
-          playing: msg.playing,
-          position: msg.at,
-          updatedAt: msg.t,
-        })
-        setQueue(msg.queue)
-        if (msg.video) setRecent(pushRecentlyPlayed(msg.video))
-      }
-      setApplyRemoteCommand(msg)
-      setApplyingRemote(true)
-      if (screenRef.current === 'waiting' || screenRef.current === 'entry') {
-        setScreen('watch')
+        bridgeRef.current?.beginHandshake(msg.seq, msg.video.videoId, msg.at)
       }
       return
     }
@@ -244,8 +285,13 @@ export function RoomProvider({
           updatedAt: msg.t,
         }
       })
-      setApplyRemoteCommand(msg)
-      setApplyingRemote(true)
+      if (msg.type === 'play') bridgeRef.current?.resume()
+      if (msg.type === 'pause') bridgeRef.current?.pause()
+      if (msg.type === 'seek') bridgeRef.current?.seek(msg.at)
+      if (msg.type === 'heartbeat') {
+        setApplyRemoteCommand(msg)
+        setApplyingRemote(true)
+      }
     }
   }, [])
 
@@ -291,6 +337,8 @@ export function RoomProvider({
     setRemoteStream(null)
     setPlayback(emptyPlayback)
     setQueue([])
+    setHandshakeSyncing(false)
+    bridgeRef.current = null
   }, [connectLeave])
 
   const broadcast = useCallback(
@@ -304,25 +352,18 @@ export function RoomProvider({
     (video: VideoItem) => {
       const s = bumpSeq()
       const t = Date.now()
-      setPlayback({ video, playing: true, position: 0, updatedAt: t })
+      setPlayback({ video, playing: false, position: 0, updatedAt: t })
       setRecent(pushRecentlyPlayed(video))
       setScreen('watch')
+      setHandshakeSyncing(true)
       broadcast({
-        type: 'load',
+        type: 'prepare',
         t,
         seq: s,
         video,
         at: 0,
-        playing: true,
       })
-      setApplyRemoteCommand({
-        type: 'load',
-        t,
-        seq: s,
-        video,
-        at: 0,
-        playing: true,
-      })
+      bridgeRef.current?.beginHandshake(s, video.videoId, 0)
     },
     [broadcast],
   )
@@ -332,8 +373,9 @@ export function RoomProvider({
     if (!video) return
     const s = bumpSeq()
     const t = Date.now()
-    const at = playbackRef.current.position
-    setPlayback((p) => ({ ...p, playing: false, updatedAt: t }))
+    const at = bridgeRef.current?.getCurrentTime() ?? playbackRef.current.position
+    setPlayback((p) => ({ ...p, playing: false, position: at, updatedAt: t }))
+    bridgeRef.current?.pause()
     broadcast({ type: 'pause', t, seq: s, videoId: video.videoId, at })
   }, [broadcast])
 
@@ -342,8 +384,9 @@ export function RoomProvider({
     if (!video) return
     const s = bumpSeq()
     const t = Date.now()
-    const at = playbackRef.current.position
-    setPlayback((p) => ({ ...p, playing: true, updatedAt: t }))
+    const at = bridgeRef.current?.getCurrentTime() ?? playbackRef.current.position
+    setPlayback((p) => ({ ...p, playing: true, position: at, updatedAt: t }))
+    bridgeRef.current?.resume()
     broadcast({ type: 'play', t, seq: s, videoId: video.videoId, at })
   }, [broadcast])
 
@@ -354,6 +397,7 @@ export function RoomProvider({
       const s = bumpSeq()
       const t = Date.now()
       setPlayback((p) => ({ ...p, position: at, updatedAt: t }))
+      bridgeRef.current?.seek(at)
       broadcast({ type: 'seek', t, seq: s, videoId: video.videoId, at })
     },
     [broadcast],
@@ -369,26 +413,18 @@ export function RoomProvider({
     const s = bumpSeq()
     const t = Date.now()
     setQueue(rest)
-    setPlayback({ video: head, playing: true, position: 0, updatedAt: t })
+    setPlayback({ video: head, playing: false, position: 0, updatedAt: t })
     setRecent(pushRecentlyPlayed(head))
+    setHandshakeSyncing(true)
     broadcast({
-      type: 'next',
+      type: 'prepare',
       t,
       seq: s,
       video: head,
-      queue: rest,
       at: 0,
-      playing: true,
-    })
-    setApplyRemoteCommand({
-      type: 'next',
-      t,
-      seq: s,
-      video: head,
       queue: rest,
-      at: 0,
-      playing: true,
     })
+    bridgeRef.current?.beginHandshake(s, head.videoId, 0)
   }, [broadcast, pausePlayback])
 
   const addToQueue = useCallback(
@@ -498,11 +534,38 @@ export function RoomProvider({
     setApplyingRemote(false)
   }, [])
 
+  const registerPlayerBridge = useCallback((bridge: PlayerBridge | null) => {
+    bridgeRef.current = bridge
+  }, [])
+
+  const broadcastPlayerReady = useCallback(
+    (s: number, videoId: string) => {
+      broadcast({ type: 'player-ready', t: Date.now(), seq: s, videoId })
+    },
+    [broadcast],
+  )
+
+  const broadcastGo = useCallback(
+    (s: number, videoId: string, at: number) => {
+      broadcast({ type: 'go', t: Date.now(), seq: s, videoId, at })
+    },
+    [broadcast],
+  )
+
+  const confirmPlaybackStarted = useCallback((videoId: string, at: number) => {
+    setHandshakeSyncing(false)
+    setPlayback((p) =>
+      p.video?.videoId === videoId
+        ? { ...p, playing: true, position: at, updatedAt: Date.now() }
+        : p,
+    )
+  }, [])
+
   const partnerHere = phase === 'connected' && Boolean(remoteStream)
-  const syncLabel =
+  const syncLabel: RoomContextValue['syncLabel'] =
     phase === 'reconnecting'
       ? 'Reconnecting'
-      : partnerBuffering || applyingRemote
+      : partnerBuffering || applyingRemote || handshakeSyncing
         ? 'Syncing'
         : 'In sync'
 
@@ -526,6 +589,7 @@ export function RoomProvider({
       unreadChat,
       syncLabel,
       applyingRemote,
+      joined,
       join,
       leave,
       toggleMute,
@@ -546,6 +610,11 @@ export function RoomProvider({
       reportReady,
       applyRemoteCommand,
       consumeRemoteCommand,
+      registerPlayerBridge,
+      broadcastPlayerReady,
+      broadcastGo,
+      confirmPlaybackStarted,
+      suppressPlayerEventsRef,
     }),
     [
       roomCode,
@@ -565,6 +634,7 @@ export function RoomProvider({
       unreadChat,
       syncLabel,
       applyingRemote,
+      joined,
       join,
       leave,
       toggleMute,
@@ -585,10 +655,13 @@ export function RoomProvider({
       reportReady,
       applyRemoteCommand,
       consumeRemoteCommand,
+      registerPlayerBridge,
+      broadcastPlayerReady,
+      broadcastGo,
+      confirmPlaybackStarted,
     ],
   )
 
-  // silence unused seq in render (kept for sync debugging)
   void seq
 
   return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>

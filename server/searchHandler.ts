@@ -1,5 +1,5 @@
-import { SAMPLE_RESULTS } from '../src/lib/search/fallbackData.ts'
-import type { SearchFilter, SearchResponse, VideoItem } from '../src/lib/search/types.ts'
+import { SAMPLE_RESULTS } from '../src/lib/search/fallbackData'
+import type { SearchFilter, SearchResponse, VideoItem } from '../src/lib/search/types'
 
 const cache = new Map<string, { at: number; body: SearchResponse }>()
 const CACHE_TTL_MS = 10 * 60 * 1000

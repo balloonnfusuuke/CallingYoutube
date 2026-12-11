@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { PhoneShell } from '../components/PhoneShell'
+import { PlayerHost } from '../context/PlayerContext'
 import { RoomProvider, useRoom } from '../context/RoomContext'
 import { sanitizeRoomCode } from '../lib/roomCode'
 import { ChatScreen } from './ChatScreen'
@@ -11,25 +12,33 @@ import { WaitingScreen } from './WaitingScreen'
 import { WatchScreen } from './WatchScreen'
 
 function RoomRouter() {
-  const { screen, phase } = useRoom()
+  const { screen, phase, joined } = useRoom()
 
   if (phase === 'full') return <RoomFullScreen />
 
-  switch (screen) {
-    case 'entry':
-      return <RoomEntryScreen />
-    case 'waiting':
-      return <WaitingScreen />
-    case 'select':
-      return <SelectScreen />
-    case 'queue':
-      return <QueueScreen />
-    case 'chat':
-      return <ChatScreen />
-    case 'watch':
-    default:
-      return <WatchScreen />
+  const screens = (() => {
+    switch (screen) {
+      case 'entry':
+        return <RoomEntryScreen />
+      case 'waiting':
+        return <WaitingScreen />
+      case 'select':
+        return <SelectScreen />
+      case 'queue':
+        return <QueueScreen />
+      case 'chat':
+        return <ChatScreen />
+      case 'watch':
+      default:
+        return <WatchScreen />
+    }
+  })()
+
+  // Warm + keep one YouTube player for the whole room visit after Join.
+  if (joined) {
+    return <PlayerHost>{screens}</PlayerHost>
   }
+  return screens
 }
 
 export function RoomPage() {

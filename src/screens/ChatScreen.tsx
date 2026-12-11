@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { VideoTile } from '../components/VideoTile'
+import { usePlayerOptional } from '../context/PlayerContext'
 import { useRoom } from '../context/RoomContext'
 import { formatChatTime } from '../lib/format'
 
 export function ChatScreen() {
   const room = useRoom()
+  const player = usePlayerOptional()
   const [text, setText] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
+  const currentTime = player?.currentTime ?? room.playback.position
+  const duration =
+    player?.duration || room.playback.video?.durationSec || 0
   const progress =
-    room.playback.video && room.playback.position > 0
-      ? Math.min(100, (room.playback.position / Math.max(room.playback.video.durationSec || 1, 1)) * 100)
-      : 40
+    duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 40
+  const playing = player?.status === 'playing' || room.playback.playing
 
   useEffect(() => {
     room.clearUnread()
@@ -42,15 +46,15 @@ export function ChatScreen() {
               </div>
               <button
                 type="button"
-                aria-label={room.playback.playing ? 'Pause music' : 'Play music'}
+                aria-label={playing ? 'Pause music' : 'Play music'}
                 onClick={() => {
-                  if (room.playback.playing) room.pausePlayback()
+                  if (playing) room.pausePlayback()
                   else room.resumePlayback()
                 }}
                 className="inline-flex min-h-touch-target min-w-touch-target shrink-0 items-center justify-center rounded-full text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container-high"
               >
                 <Icon
-                  name={room.playback.playing ? 'pause' : 'play_arrow'}
+                  name={playing ? 'pause' : 'play_arrow'}
                   className="text-headline-md"
                   filled
                 />

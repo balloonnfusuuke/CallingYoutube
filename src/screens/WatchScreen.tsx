@@ -1,16 +1,13 @@
-import { useEffect, useRef } from 'react'
 import { ControlBar } from '../components/ControlBar'
 import { Icon } from '../components/Icon'
 import { VideoTile } from '../components/VideoTile'
+import { PLAYER_SLOT_ID, usePlayerOptional } from '../context/PlayerContext'
 import { useRoom } from '../context/RoomContext'
 import { formatClock, formatRemaining } from '../lib/format'
-import { useYouTubePlayer } from '../hooks/useYouTubePlayer'
-import type { WireMessage } from '../lib/messages'
-
-const PLAYER_ID = 'wt-yt-player'
 
 export function WatchScreen() {
   const room = useRoom()
+  const player = usePlayerOptional()
   const {
     playback,
     queue,
@@ -29,96 +26,17 @@ export function WatchScreen() {
     nextTrack,
     seekPlayback,
     setScreen,
-    reportLocalTime,
-    reportBuffering,
-    reportReady,
-    applyRemoteCommand,
-    consumeRemoteCommand,
   } = room
 
-  const suppressRef = useRef(false)
-  const lastHeartbeat = useRef(0)
-  const videoId = playback.video?.videoId ?? null
-
-  const { playerRef, status, currentTime, duration } = useYouTubePlayer(PLAYER_ID, {
-    onStateChange: (next, player) => {
-      if (suppressRef.current) return
-      if (next === 'buffering') {
-        reportBuffering()
-        return
-      }
-      if (next === 'playing') {
-        reportReady(player.getCurrentTime() || 0)
-      }
-      if (next === 'ended') {
-        nextTrack()
-      }
-    },
-  })
-
-  useEffect(() => {
-    const player = playerRef.current
-    if (!player || !videoId || typeof player.loadVideoById !== 'function') return
-    suppressRef.current = true
-    try {
-      player.loadVideoById({ videoId, startSeconds: playback.position || 0 })
-      if (playback.playing) player.playVideo()
-      else player.pauseVideo()
-    } catch {
-      /* player not ready */
-    }
-    window.setTimeout(() => {
-      suppressRef.current = false
-    }, 400)
-    // only when video identity changes from local play
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoId])
-
-  useEffect(() => {
-    const msg = applyRemoteCommand
-    if (!msg) return
-    const player = playerRef.current
-    if (!player || typeof player.seekTo !== 'function') {
-      consumeRemoteCommand()
-      return
-    }
-
-    suppressRef.current = true
-    applyWireToPlayer(msg, player)
-    window.setTimeout(() => {
-      suppressRef.current = false
-      consumeRemoteCommand()
-    }, 350)
-  }, [applyRemoteCommand, consumeRemoteCommand, playerRef])
-
-  useEffect(() => {
-    if (status !== 'playing' && status !== 'paused') return
-    const now = Date.now()
-    if (now - lastHeartbeat.current < 2000) return
-    lastHeartbeat.current = now
-    reportLocalTime(currentTime, status === 'playing', videoId)
-  }, [currentTime, reportLocalTime, status, videoId])
-
-  useEffect(() => {
-    const msg = applyRemoteCommand
-    if (!msg || msg.type !== 'heartbeat') return
-    const player = playerRef.current
-    if (!player || typeof player.getCurrentTime !== 'function') return
-    if (!msg.videoId || msg.videoId !== videoId) return
-    const local = player.getCurrentTime() || 0
-    if (Math.abs(local - msg.at) > 1.5) {
-      suppressRef.current = true
-      player.seekTo(msg.at, true)
-      if (msg.playing) player.playVideo()
-      else player.pauseVideo()
-      window.setTimeout(() => {
-        suppressRef.current = false
-      }, 350)
-    }
-  }, [applyRemoteCommand, playerRef, videoId])
-
+  const currentTime = player?.currentTime ?? playback.position
+  const duration = player?.duration ?? playback.video?.durationSec ?? 0
+  const status = player?.status
+  const syncingStart = player?.syncingStart ?? false
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0
-  const playing = status === 'playing' || (playback.playing && status !== 'paused')
+  const playing =
+    !syncingStart &&
+    (status === 'playing' || (playback.playing && status !== 'paused'))
+  const label = syncingStart ? 'Syncing' : syncLabel
 
   if (!playback.video) {
     return (
@@ -177,7 +95,7 @@ export function WatchScreen() {
         </div>
 
         <div className="relative aspect-video w-full bg-surface-container">
-          <div id={PLAYER_ID} className="absolute inset-0 h-full w-full" />
+          <div id={PLAYER_SLOT_ID} className="absolute inset-0 h-full w-full" />
           {(phase === 'reconnecting' || phase === 'joining') && (
             <div className="absolute inset-x-page-margin top-gutter-sm z-20 flex justify-center">
               <span className="rounded-full bg-primary-container px-gutter-md py-gutter-xs font-label text-label-sm text-primary">
@@ -200,15 +118,9 @@ export function WatchScreen() {
               if (!duration) return
               const rect = e.currentTarget.getBoundingClientRect()
               const ratio = (e.clientX - rect.left) / rect.width
-              seekPlayback(ratio * duration)
-              const player = playerRef.current
-              if (player) {
-                suppressRef.current = true
-                player.seekTo(ratio * duration, true)
-                window.setTimeout(() => {
-                  suppressRef.current = false
-                }, 300)
-              }
+              const at = ratio * duration
+              seekPlayback(at)
+              player?.seekLocal(at)
             }}
           >
             <div
@@ -234,13 +146,13 @@ export function WatchScreen() {
               </h1>
               <span className="inline-flex shrink-0 items-center gap-gutter-xs">
                 <span
-                  className={`inline-block h-1.5 w-1.5 rounded-full ${syncLabel === 'In sync' ? 'bg-primary' : 'bg-on-surface-variant'}`}
+                  className={`inline-block h-1.5 w-1.5 rounded-full ${label === 'In sync' ? 'bg-primary' : 'bg-on-surface-variant'}`}
                   aria-hidden="true"
                 />
                 <span
-                  className={`font-label text-label-sm ${syncLabel === 'In sync' ? 'text-primary' : 'text-on-surface-variant'}`}
+                  className={`font-label text-label-sm ${label === 'In sync' ? 'text-primary' : 'text-on-surface-variant'}`}
                 >
-                  {syncLabel}
+                  {label}
                 </span>
               </span>
             </div>
@@ -259,10 +171,8 @@ export function WatchScreen() {
             onPlayPause={() => {
               if (playing) {
                 pausePlayback()
-                playerRef.current?.pauseVideo()
               } else {
                 resumePlayback()
-                playerRef.current?.playVideo()
               }
             }}
             onNext={nextTrack}
@@ -340,39 +250,4 @@ export function WatchScreen() {
       </footer>
     </div>
   )
-}
-
-function applyWireToPlayer(msg: WireMessage, player: YT.Player) {
-  if (msg.type === 'load' || msg.type === 'next') {
-    if (!msg.video) {
-      player.stopVideo()
-      return
-    }
-    player.loadVideoById({ videoId: msg.video.videoId, startSeconds: msg.at || 0 })
-    if (msg.playing) player.playVideo()
-    else player.pauseVideo()
-    return
-  }
-  if (msg.type === 'play') {
-    player.seekTo(msg.at, true)
-    player.playVideo()
-    return
-  }
-  if (msg.type === 'pause') {
-    player.seekTo(msg.at, true)
-    player.pauseVideo()
-    return
-  }
-  if (msg.type === 'seek') {
-    player.seekTo(msg.at, true)
-    return
-  }
-  if (msg.type === 'buffering') {
-    player.pauseVideo()
-    return
-  }
-  if (msg.type === 'ready') {
-    player.seekTo(msg.at, true)
-    player.playVideo()
-  }
 }
