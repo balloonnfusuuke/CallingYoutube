@@ -1,11 +1,6 @@
 import type { TranslateProvider } from './types'
 
-function isTranslatable(line: string): boolean {
-  const t = line.trim()
-  if (!t) return false
-  if (!/[\p{L}\p{N}]/u.test(t)) return false
-  return true
-}
+export const TRANSLATE_BATCH_SIZE = 8
 
 type TranslateApiResponse = {
   lines?: string[] | null
@@ -13,53 +8,57 @@ type TranslateApiResponse = {
   error?: string
 }
 
+async function translateBatch(lines: string[]): Promise<string[] | null> {
+  try {
+    const res = await fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lines }),
+    })
+    if (!res.ok) return null
+    const json = (await res.json()) as TranslateApiResponse
+    if (!json.lines || !Array.isArray(json.lines) || json.error) return null
+    if (json.lines.length !== lines.length) return null
+    return json.lines
+  } catch {
+    return null
+  }
+}
+
 /**
- * PLaMo via Vercel → Tailscale Funnel → Surface.
- * One POST with all lines; Surface guarantees line alignment.
+ * PLaMo via Vercel → Surface. Sequential batches of 8 (no parallel).
+ * Empty lines are included; Surface preserves them.
+ * Failed batches leave originals in place and do not abort later batches.
  */
 export const plamoProvider: TranslateProvider = {
   id: 'plamo',
-  async translateLines(lines, onProgress) {
+  async translateLines(lines, onProgress, onBatch) {
     const result = lines.map((l) => l)
-    const jobs: { index: number; text: string }[] = []
-    lines.forEach((text, index) => {
-      if (isTranslatable(text)) jobs.push({ index, text })
-    })
-    if (!jobs.length) {
+    if (!lines.length) {
       onProgress?.(0, 0)
       return result
     }
 
-    onProgress?.(0, jobs.length)
+    const total = lines.length
+    let done = 0
+    onProgress?.(0, total)
 
-    try {
-      const res = await fetch('/api/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lines: jobs.map((j) => j.text) }),
-      })
-      if (!res.ok) {
-        onProgress?.(0, jobs.length)
-        return result
+    for (let from = 0; from < lines.length; from += TRANSLATE_BATCH_SIZE) {
+      const to = Math.min(from + TRANSLATE_BATCH_SIZE, lines.length)
+      const slice = lines.slice(from, to)
+      const translated = await translateBatch(slice)
+      if (translated) {
+        for (let i = 0; i < translated.length; i++) {
+          result[from + i] = translated[i]
+        }
+        onBatch?.(from, to, translated)
       }
-      const json = (await res.json()) as TranslateApiResponse
-      if (!json.lines || !Array.isArray(json.lines) || json.error) {
-        onProgress?.(0, jobs.length)
-        return result
-      }
-      if (json.lines.length !== jobs.length) {
-        onProgress?.(0, jobs.length)
-        return result
-      }
-      for (let i = 0; i < jobs.length; i++) {
-        result[jobs[i].index] = json.lines[i]
-      }
-      onProgress?.(jobs.length, jobs.length)
-      return result
-    } catch {
-      onProgress?.(0, jobs.length)
-      return result
+      // On failure: keep originals for this range; continue next batches.
+      done = to
+      onProgress?.(done, total)
     }
+
+    return result
   },
 }
 

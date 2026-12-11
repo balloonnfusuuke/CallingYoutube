@@ -29,6 +29,7 @@ export function loadLyricsCache(videoId: string): LyricsPayload | null {
   }
 }
 
+/** Persist complete or explicitly-partial payloads (caller sets translated flag). */
 export function saveLyricsCache(payload: LyricsPayload) {
   try {
     localStorage.setItem(PREFIX + payload.videoId, JSON.stringify(payload))

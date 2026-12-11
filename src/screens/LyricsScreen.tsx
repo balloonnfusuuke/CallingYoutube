@@ -6,7 +6,16 @@ import { usePlayerOptional } from '../context/PlayerContext'
 import { useRoom } from '../context/RoomContext'
 import { ensureLyrics } from '../lib/lyrics/fetchLyrics'
 import { activeLineIndex } from '../lib/lyrics/lrc'
+import { looksJapanese } from '../lib/lyrics/parseTitle'
 import type { LyricsPayload, LyricsStatus } from '../lib/lyrics/types'
+
+function isTranslationDone(data: LyricsPayload) {
+  return (
+    data.translated ||
+    data.translateSkipped ||
+    data.lines.every((l) => !looksJapanese(l.text) || Boolean(l.translation))
+  )
+}
 
 type LyricMode = 'both' | 'original' | 'english'
 
@@ -40,21 +49,26 @@ export function LyricsScreen() {
     void ensureLyrics(
       video,
       (done, total) => {
-        if (!cancelled && total > 0) {
+        if (cancelled) return
+        if (total > 0 && done < total) {
           setTranslateProgress(`Translating… ${done}/${total}`)
+        } else {
+          setTranslateProgress(null)
         }
       },
       (data) => {
-        if (cancelled) return
+        if (cancelled || data.videoId !== video.videoId) return
         setPayload(data)
         setStatus(data.source === 'none' || data.lines.length === 0 ? 'empty' : 'ready')
         if (data.translateSkipped) setMode('original')
         if (data.translated || data.translateSkipped) setTranslateProgress(null)
       },
     ).then((data) => {
-      if (cancelled) return
+      if (cancelled || data.videoId !== video.videoId) return
       setPayload(data)
-      setTranslateProgress(null)
+      if (data.translated || data.translateSkipped || isTranslationDone(data)) {
+        setTranslateProgress(null)
+      }
       setStatus(data.source === 'none' || data.lines.length === 0 ? 'empty' : 'ready')
     })
     return () => {
