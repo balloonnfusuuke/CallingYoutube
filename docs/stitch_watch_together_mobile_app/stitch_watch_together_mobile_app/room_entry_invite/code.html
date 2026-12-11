@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Room Entry &amp; Invite — Watch Together</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amber': '#E8A33D',
+        'primary': '#E8A33D',
+        'on-primary': '#2A1800',
+        'primary-container': '#462B00',
+        'on-primary-container': '#FFDDB5',
+        'surface': '#101014',
+        'surface-container-low': '#16161B',
+        'surface-container': '#1B1B1F',
+        'surface-container-high': '#25252B',
+        'surface-container-highest': '#303034',
+        'on-surface': '#F5F2EC',
+        'on-surface-variant': '#ACAAB0',
+        'outline': '#5F5E63',
+        'outline-variant': '#303034',
+        'error': '#FF897D',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'lyric': ['"Poppins"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', fontWeight: '600' }],
+        'lyric-active': ['26px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'lyric-inactive': ['20px', { lineHeight: '30px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Poppins:wght@500;600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col justify-between px-page-margin pt-gutter-xl pb-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Main block positioned higher for balanced upper/lower breathing room -->
+    <main class="flex flex-col items-center text-center gap-gutter-lg pt-gutter-lg">
+      <!-- Simple logo mark: two overlapping circles + subtle play triangle -->
+      <div class="flex flex-col items-center gap-gutter-md">
+        <svg width="64" height="44" viewBox="0 0 64 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="24" cy="22" r="16" stroke="#F5F2EC" stroke-width="2"></circle>
+          <circle cx="40" cy="22" r="16" stroke="#E8A33D" stroke-width="2"></circle>
+          <path d="M30 16.5L38 22L30 27.5V16.5Z" fill="#E8A33D"></path>
+        </svg>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-on-surface">
+          Watch Together
+        </h1>
+      </div>
+
+      <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant text-balance max-w-xs">
+        Watch and listen together, wherever you are.
+      </p>
+
+      <div class="w-full flex flex-col items-center gap-gutter-md pt-gutter-sm">
+        <a href="../watching-video/WatchingVideo.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center min-h-touch-target py-gutter-md px-gutter-lg rounded-full bg-primary text-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span data-design-text-token="label-lg">Join the room</span>
+        </a>
+
+        <div class="inline-flex items-center gap-gutter-sm text-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">headphones</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Earphones recommended</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom subtle status line -->
+    <footer class="flex items-center justify-center gap-gutter-sm pb-gutter-sm">
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="4" cy="4" r="4" fill="#52C47B"></circle>
+      </svg>
+      <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Your partner is already here</span>
+    </footer>
+
+  </div>
+
+
+</body></html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search — Watch Together</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amber': '#E8A33D',
+        'primary': '#E8A33D',
+        'on-primary': '#2A1800',
+        'primary-container': '#462B00',
+        'on-primary-container': '#FFDDB5',
+        'surface': '#101014',
+        'surface-container-low': '#16161B',
+        'surface-container': '#1B1B1F',
+        'surface-container-high': '#25252B',
+        'surface-container-highest': '#303034',
+        'on-surface': '#F5F2EC',
+        'on-surface-variant': '#ACAAB0',
+        'outline': '#5F5E63',
+        'outline-variant': '#303034',
+        'error': '#FF897D',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'lyric': ['"Poppins"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', fontWeight: '600' }],
+        'lyric-active': ['26px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'lyric-inactive': ['20px', { lineHeight: '30px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Poppins:wght@500;600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col justify-between relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Dimmed watch screen visible behind the sheet -->
+    <a href="../watching-video/WatchingVideo.html" aria-label="Close search and return to video" class="block w-full opacity-35 shrink-0">
+      <div class="relative w-full aspect-video bg-surface-container">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDhptaVRk-rURekMYOwyST3fzT6sreEhaIQxyB12ePvx9gDpXRyJe_5u-iN6yvgHv7GA1K9_hLQX-xP3ptkFfcC_8yQSGqB3L9GmEGNkoGrnPpoOT_CBV5OLBfWboeFwOuM8qmlrFcbAVrnnJaJr__vLgM5AVjZU3VTGRrKY8QAx7MEjJ-jihT8jvqzaPrn6NEQ24XZF8aRD_WDiRtvZXu_zODYuxR0mXD35yhVoXSaiVdeMY0mY4WM3XmdnA" alt class="w-full h-full object-cover">
+        <div class="absolute bottom-gutter-sm right-gutter-sm flex items-end gap-gutter-xs">
+          <div class="w-11 h-14 rounded-sm overflow-hidden bg-surface-container-high border border-outline">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAzBc15F3637wR9vHe1bSuthmbtBy1WcRWQHV8Ah1mkhVRNmB7akIOrWPPrIWqGm1_OdKvHW-EIfgXxmceJ9HajucwzAM1nSulTVRTsgRGFJwi4B_3jISHs-Jwc5cvg3ivpJhAJVtX2CVWx83m3EF9C-VPfzxGMwfHhkBy7Cr0uuALATSU-9WMA6mKv4n9Cba8uoQDDSQLv6rUGF3cAxiFHB5qXHKBo8s7-uDiD6adRw4f1YQ" alt class="w-full h-full object-cover">
+          </div>
+          <div class="w-16 h-20 rounded-md overflow-hidden bg-surface-container-high border border-outline">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAh9QJ4cPjhPG4Y7WlscgeDZ4cGSTvZidoA3dnm5qRVtFCp6Y2x4VrRlmjJBsACYImaFateQHQeUtj-9sQDWhY4i_qYcmYpUd0gQtcoee0hVzaqxvKOc3nyTmLPHxvkeqaMqu0vywbW50GGpxQaMO2KnX3ISeSKolxxt4tV885ZBAlGKA2pB8SCRgG8N79d8CTgHD8jMl1S7m5l9OBNrn75cvKT9v752hs7pIKG1bumluFpbtOF-g" alt class="w-full h-full object-cover">
+          </div>
+        </div>
+      </div>
+    </a>
+
+    <!-- Sliding search sheet with drag handle and rounded top corners -->
+    <section aria-label="Search songs and videos" class="mt-auto relative z-10 bg-surface-container rounded-t-lg border-t border-outline-variant flex flex-col px-page-margin pt-gutter-sm pb-gutter-lg gap-gutter-md">
+
+      <!-- Drag handle -->
+      <a href="../watching-video/WatchingVideo.html" aria-label="Dismiss search sheet" class="w-full flex justify-center py-gutter-xs">
+        <span class="w-10 h-1 rounded-full bg-outline block" aria-hidden="true"></span>
+      </a>
+
+      <!-- Search field at the top with "lofi" typed -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="search" class="w-full block">
+        <span class="sr-only">Search songs and videos</span>
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="material-symbols-outlined absolute left-gutter-md text-on-surface-variant pointer-events-none">search</span>
+          <input id="search-input" type="search" value="lofi" placeholder="Search songs and videos" class="w-full min-h-touch-target pl-12 pr-gutter-md rounded-md bg-surface-container-high border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-lg focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+        </div>
+      </label>
+
+      <!-- Quiet section header -->
+      <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Results</h2>
+
+      <!-- Results list -->
+      <div class="flex flex-col gap-gutter-sm">
+
+        <!-- First result: Playing + quiet + Queue -->
+        <article class="w-full min-h-touch-target rounded-md bg-surface-container-high p-gutter-sm flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDhptaVRk-rURekMYOwyST3fzT6sreEhaIQxyB12ePvx9gDpXRyJe_5u-iN6yvgHv7GA1K9_hLQX-xP3ptkFfcC_8yQSGqB3L9GmEGNkoGrnPpoOT_CBV5OLBfWboeFwOuM8qmlrFcbAVrnnJaJr__vLgM5AVjZU3VTGRrKY8QAx7MEjJ-jihT8jvqzaPrn6NEQ24XZF8aRD_WDiRtvZXu_zODYuxR0mXD35yhVoXSaiVdeMY0mY4WM3XmdnA" alt="Rainy Kyoto Lofi Beats to Relax" class="w-24 aspect-video rounded-sm object-cover shrink-0">
+          <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface line-clamp-2">Rainy Kyoto Lofi Beats to Relax</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant truncate">Midnight Radio · 42:10</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs shrink-0">
+            <span data-design-text-token="label-sm" class="inline-flex items-center justify-center min-h-touch-target px-gutter-md font-label text-label-sm text-primary">Playing</span>
+            <button type="button" class="queue-add-btn inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-surface-container-highest text-on-surface font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">+ Queue</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Result 2 -->
+        <article class="w-full min-h-touch-target rounded-md bg-surface-container-low p-gutter-sm flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAND-dDlIX_u_OZOVW3E1Xzr6iaZz_BvUxodtdCDj_kg4HzBNsDs2t7OF0AvYa8pKi4O14ZtnViRqK_UU1kwpSFh3PHPh4BNYx2vHdvbjQsLeJQlAaNlP9Io6YYmeUbBGkRDHmBBPr33F6-mUglnRFFJzT-ez-TFH6PANQsnSpLHu3ZzE5PmRGcHNPj0__qvU2a4yNJH-YY3QKvtS18IRVLaPClobf5vtohmKtUskxOMbXCTnyJbo4Ll4mzjB8" alt="Warm Cabin Lofi for Late Nights" class="w-24 aspect-video rounded-sm object-cover shrink-0">
+          <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface line-clamp-2">Warm Cabin Lofi for Late Nights</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant truncate">Quiet Hours · 1:04:20</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs shrink-0">
+            <a href="../watching-video/WatchingVideo.html" class="inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Play</span>
+            </a>
+            <button type="button" class="queue-add-btn inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-surface-container-high text-on-surface font-label text-label-sm hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">+ Queue</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Result 3 -->
+        <article class="w-full min-h-touch-target rounded-md bg-surface-container-low p-gutter-sm flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAkvHCAi9KQSazRFGM61v0dMKfeSICO25JL6IuCadrAlrk2vfQO9cfNlpp6ya7qHzd-ux8HqcufrTzEiXl607a07dZKv1g9lcvZriw4GwCQOZukWpnkXkiMSJoc4FK3k4X3VRzR0i19gmwE8jehNIiy0g9hx__8TGb9ASEd2vaxfYK7uhRWOEwYNqdI8ZhfoqUeJ8IzzzsO8zRqJW1KkIpP5QlDJCLHMRNWgCKMBbKQ_W-jIZbvkEsEkm8vsE7hSQ" alt="Midnight Train Lofi Mix" class="w-24 aspect-video rounded-sm object-cover shrink-0">
+          <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface line-clamp-2 text-balance">Midnight Train Lofi Mix</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant truncate">Tokyo Tape · 28:45</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs shrink-0">
+            <a href="../watching-video/WatchingVideo.html" class="inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Play</span>
+            </a>
+            <button type="button" class="queue-add-btn inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-surface-container-high text-on-surface font-label text-label-sm hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">+ Queue</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Result 4 -->
+        <article class="w-full min-h-touch-target rounded-md bg-surface-container-low p-gutter-sm flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBuZJDuWmUuDxAi4m4HvDKnC4bf7t6A0adxgzpPs73ONugc4hB69Z4bAYmXW__EjyN5xdNut6u0loAYpXVIVQmFSgrp-8nUb7VhKOF8_GZa7gAhzIEmxhO4NBQpDffoktsWBTvuwYxDeEHQY7ugey3iahv7luRy9bROfWfXPTpsq8tfN1Y5WkojqESxwfoH03TVEzJ2N2CZyvTak8YxSjj7mUKlv1x9zP4izabVFZdcAKQoyn50qkBXSEYn" alt="Soft Vinyl Lofi Study Session" class="w-24 aspect-video rounded-sm object-cover shrink-0">
+          <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface line-clamp-2">Soft Vinyl Lofi Study Session</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant truncate">Amber Lamp · 51:12</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs shrink-0">
+            <a href="../watching-video/WatchingVideo.html" class="inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Play</span>
+            </a>
+            <button type="button" class="queue-add-btn inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-surface-container-high text-on-surface font-label text-label-sm hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">+ Queue</span>
+            </button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    document.querySelectorAll('.queue-add-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const span = btn.querySelector('span');
+        const added = span.textContent === 'Added';
+        span.textContent = added ? '+ Queue' : 'Added';
+        btn.classList.toggle('text-primary', !added);
+      });
+    });
+  </script>
+
+
+</body></html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Listening with Lyrics — Watch Together</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amber': '#E8A33D',
+        'primary': '#E8A33D',
+        'on-primary': '#2A1800',
+        'primary-container': '#462B00',
+        'on-primary-container': '#FFDDB5',
+        'surface': '#101014',
+        'surface-container-low': '#16161B',
+        'surface-container': '#1B1B1F',
+        'surface-container-high': '#25252B',
+        'surface-container-highest': '#303034',
+        'on-surface': '#F5F2EC',
+        'on-surface-variant': '#ACAAB0',
+        'outline': '#5F5E63',
+        'outline-variant': '#303034',
+        'error': '#FF897D',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'lyric': ['"Poppins"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', fontWeight: '600' }],
+        'lyric-active': ['26px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'lyric-inactive': ['20px', { lineHeight: '30px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Poppins:wght@500;600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col justify-between px-page-margin py-gutter-md gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top: Compact player bar with album thumbnail, title/artist, slim progress bar, and small partner face tile -->
+    <header class="flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <a href="../watching-video/WatchingVideo.html" class="flex items-center gap-gutter-sm min-w-0 flex-1 group">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAkvHCAi9KQSazRFGM61v0dMKfeSICO25JL6IuCadrAlrk2vfQO9cfNlpp6ya7qHzd-ux8HqcufrTzEiXl607a07dZKv1g9lcvZriw4GwCQOZukWpnkXkiMSJoc4FK3k4X3VRzR0i19gmwE8jehNIiy0g9hx__8TGb9ASEd2vaxfYK7uhRWOEwYNqdI8ZhfoqUeJ8IzzzsO8zRqJW1KkIpP5QlDJCLHMRNWgCKMBbKQ_W-jIZbvkEsEkm8vsE7hSQ" alt="Yoru wo Aruku album cover" class="w-12 h-12 rounded-sm object-cover shrink-0">
+          <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">夜を歩く</h1>
+              <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Haruka Nakamura</p>
+          </div>
+        </a>
+
+        <!-- Small partner face tile in top-right corner -->
+        <div class="w-14 h-16 rounded-md overflow-hidden bg-surface-container-high border border-outline shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAh9QJ4cPjhPG4Y7WlscgeDZ4cGSTvZidoA3dnm5qRVtFCp6Y2x4VrRlmjJBsACYImaFateQHQeUtj-9sQDWhY4i_qYcmYpUd0gQtcoee0hVzaqxvKOc3nyTmLPHxvkeqaMqu0vywbW50GGpxQaMO2KnX3ISeSKolxxt4tV885ZBAlGKA2pB8SCRgG8N79d8CTgHD8jMl1S7m5l9OBNrn75cvKT9v752hs7pIKG1bumluFpbtOF-g" alt="Your partner" class="w-full h-full object-cover">
+        </div>
+      </div>
+
+      <!-- Slim progress bar -->
+      <div class="w-full h-1 rounded-full bg-surface-container-highest overflow-hidden">
+        <div class="w-3/5 h-full bg-primary rounded-full"></div>
+      </div>
+    </header>
+
+    <!-- Center: Karaoke-style lyrics filling most of the screen, fading toward top & bottom edges -->
+    <main aria-label="Synced lyrics" class="flex flex-col items-center justify-center text-center gap-gutter-lg py-gutter-md flex-1">
+      <!-- Earlier line (faded toward top edge) -->
+      <div class="flex flex-col items-center gap-gutter-xs opacity-55">
+        <p data-lyric-jp data-design-text-token="lyric-inactive" class="font-lyric text-lyric-inactive text-on-surface">
+          遠い空の下で
+        </p>
+        <p data-lyric-en data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          Under a distant sky
+        </p>
+      </div>
+
+      <!-- Previous line (dimmed) -->
+      <div class="flex flex-col items-center gap-gutter-xs opacity-75">
+        <p data-lyric-jp data-design-text-token="lyric-inactive" class="font-lyric text-lyric-inactive text-on-surface">
+          静かな風を感じて
+        </p>
+        <p data-lyric-en data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          Feeling the quiet breeze
+        </p>
+      </div>
+
+      <!-- Current line: large, bright off-white, centered, with English translation in smaller amber text -->
+      <div class="flex flex-col items-center gap-gutter-sm py-gutter-xs">
+        <p data-lyric-jp data-component-id="typography-lyric-active" data-component-type="typography" data-component-variant="lyric-active" data-design-text-token="lyric-active" class="font-lyric text-lyric-active text-on-surface">
+          夜の街を歩いて
+        </p>
+        <p data-lyric-en data-design-text-token="body-lg" class="font-body text-body-lg text-primary">
+          Walking through the city at night
+        </p>
+      </div>
+
+      <!-- Next line (dimmed) -->
+      <div class="flex flex-col items-center gap-gutter-xs opacity-75">
+        <p data-lyric-jp data-design-text-token="lyric-inactive" class="font-lyric text-lyric-inactive text-on-surface">
+          君の声を探してる
+        </p>
+        <p data-lyric-en data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          Searching for your voice
+        </p>
+      </div>
+
+      <!-- Later line (faded toward bottom edge) -->
+      <div class="flex flex-col items-center gap-gutter-xs opacity-55">
+        <p data-lyric-jp data-design-text-token="lyric-inactive" class="font-lyric text-lyric-inactive text-on-surface">
+          朝が来るまでそばに
+        </p>
+        <p data-lyric-en data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          Stay close until morning comes
+        </p>
+      </div>
+    </main>
+
+    <!-- Bottom: Lyrics display toggle (Both / Original / English) + same round control row -->
+    <footer class="flex flex-col items-center gap-gutter-md pb-gutter-sm">
+      <!-- Lyrics language toggle -->
+      <div role="group" aria-label="Lyrics display" class="inline-flex items-center bg-surface-container rounded-full p-gutter-xs gap-gutter-xs">
+        <button type="button" data-lyric-mode="both" class="lyric-mode-btn min-h-touch-target px-gutter-md rounded-full bg-surface-container-highest text-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-sm">Both</span>
+        </button>
+        <button type="button" data-lyric-mode="original" class="lyric-mode-btn min-h-touch-target px-gutter-md rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-sm">Original</span>
+        </button>
+        <button type="button" data-lyric-mode="english" class="lyric-mode-btn min-h-touch-target px-gutter-md rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-sm">English</span>
+        </button>
+      </div>
+
+      <!-- Same round control row as watch screen: mic, camera, play/pause, next, search -->
+      <section aria-label="Call and playback controls" class="w-full flex items-center justify-center gap-gutter-md">
+        <button id="mic-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle microphone" class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target w-12 h-12 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">mic</span>
+        </button>
+
+        <button id="cam-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle camera" class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target w-12 h-12 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">videocam</span>
+        </button>
+
+        <button id="music-play-btn" data-component-id="button-icon-primary" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause song" class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target w-16 h-16 rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-display-lg-mobile" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">pause</span>
+        </button>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Next in queue" class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target w-12 h-12 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">skip_next</span>
+        </button>
+
+        <a href="../queue-picker/QueuePicker.html" aria-label="Search or add a song" class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target w-12 h-12 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">search</span>
+        </a>
+      </section>
+    </footer>
+
+  </div>
+
+  <script>
+    const playBtn = document.getElementById('music-play-btn');
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        const icon = playBtn.querySelector('.material-symbols-outlined');
+        icon.textContent = icon.textContent === 'pause' ? 'play_arrow' : 'pause';
+      });
+    }
+    const micBtn = document.getElementById('mic-btn');
+    if (micBtn) {
+      micBtn.addEventListener('click', () => {
+        const icon = micBtn.querySelector('.material-symbols-outlined');
+        const muted = icon.textContent === 'mic_off';
+        icon.textContent = muted ? 'mic' : 'mic_off';
+        micBtn.classList.toggle('text-error', !muted);
+      });
+    }
+    const camBtn = document.getElementById('cam-btn');
+    if (camBtn) {
+      camBtn.addEventListener('click', () => {
+        const icon = camBtn.querySelector('.material-symbols-outlined');
+        const off = icon.textContent === 'videocam_off';
+        icon.textContent = off ? 'videocam' : 'videocam_off';
+        camBtn.classList.toggle('text-error', !off);
+      });
+    }
+    const modeButtons = document.querySelectorAll('.lyric-mode-btn');
+    const jpLines = document.querySelectorAll('[data-lyric-jp]');
+    const enLines = document.querySelectorAll('[data-lyric-en]');
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-lyric-mode');
+        modeButtons.forEach((b) => {
+          b.classList.remove('bg-surface-container-highest', 'text-on-surface');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-highest', 'text-on-surface');
+        btn.classList.remove('text-on-surface-variant');
+        jpLines.forEach((el) => { el.classList.toggle('hidden', mode === 'english'); });
+        enLines.forEach((el) => { el.classList.toggle('hidden', mode === 'original'); });
+      });
+    });
+  </script>
+
+
+</body></html>

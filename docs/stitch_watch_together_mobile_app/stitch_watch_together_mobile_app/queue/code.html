@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Queue — Watch Together</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amber': '#E8A33D',
+        'primary': '#E8A33D',
+        'on-primary': '#2A1800',
+        'primary-container': '#462B00',
+        'on-primary-container': '#FFDDB5',
+        'surface': '#101014',
+        'surface-container-low': '#16161B',
+        'surface-container': '#1B1B1F',
+        'surface-container-high': '#25252B',
+        'surface-container-highest': '#303034',
+        'on-surface': '#F5F2EC',
+        'on-surface-variant': '#ACAAB0',
+        'outline': '#5F5E63',
+        'outline-variant': '#303034',
+        'error': '#FF897D',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'lyric': ['"Poppins"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', fontWeight: '600' }],
+        'lyric-active': ['26px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'lyric-inactive': ['20px', { lineHeight: '30px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Poppins:wght@500;600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes eq-bar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar-1 { transform-origin: bottom; animation: eq-bar 900ms ease-in-out infinite; }
+    .eq-bar-2 { transform-origin: bottom; animation: eq-bar 650ms ease-in-out 150ms infinite; }
+    .eq-bar-3 { transform-origin: bottom; animation: eq-bar 800ms ease-in-out 300ms infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .eq-bar-1, .eq-bar-2, .eq-bar-3 { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col justify-between px-page-margin py-gutter-md gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header: "Queue" with back arrow -->
+    <header class="flex items-center gap-gutter-sm">
+      <a href="../watching-video/WatchingVideo.html" aria-label="Back to watch screen" class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target rounded-full text-on-surface hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Queue</h1>
+    </header>
+
+    <main class="flex flex-col gap-gutter-lg flex-1">
+
+      <!-- Now playing card -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Now playing</h2>
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container rounded-lg p-gutter-md flex items-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDhptaVRk-rURekMYOwyST3fzT6sreEhaIQxyB12ePvx9gDpXRyJe_5u-iN6yvgHv7GA1K9_hLQX-xP3ptkFfcC_8yQSGqB3L9GmEGNkoGrnPpoOT_CBV5OLBfWboeFwOuM8qmlrFcbAVrnnJaJr__vLgM5AVjZU3VTGRrKY8QAx7MEjJ-jihT8jvqzaPrn6NEQ24XZF8aRD_WDiRtvZXu_zODYuxR0mXD35yhVoXSaiVdeMY0mY4WM3XmdnA" alt="Midnight Drive" class="w-14 h-14 rounded-md object-cover shrink-0">
+          <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+            <div class="flex items-center gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Midnight Drive</h3>
+              <!-- Animated equalizer bars -->
+              <span class="inline-flex items-end gap-0.5 h-3.5 shrink-0" aria-hidden="true">
+                <span class="w-0.5 h-3.5 bg-primary rounded-full eq-bar-1"></span>
+                <span class="w-0.5 h-3.5 bg-primary rounded-full eq-bar-2"></span>
+                <span class="w-0.5 h-3.5 bg-primary rounded-full eq-bar-3"></span>
+              </span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">The Paper Planes</p>
+          </div>
+          <a href="../listening-lyrics/ListeningLyrics.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-surface-container-high text-on-surface font-label text-label-sm shrink-0 hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm">Lyrics</span>
+          </a>
+        </article>
+      </section>
+
+      <!-- Up next list: 3 songs with drag handles and remove (x) button -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Up next</h2>
+
+        <div id="up-next-list" class="flex flex-col gap-gutter-sm">
+          <!-- Row 1: includes tiny avatar dot + "Partner" -->
+          <article class="queue-row bg-surface-container rounded-md p-gutter-sm flex items-center gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAkvHCAi9KQSazRFGM61v0dMKfeSICO25JL6IuCadrAlrk2vfQO9cfNlpp6ya7qHzd-ux8HqcufrTzEiXl607a07dZKv1g9lcvZriw4GwCQOZukWpnkXkiMSJoc4FK3k4X3VRzR0i19gmwE8jehNIiy0g9hx__8TGb9ASEd2vaxfYK7uhRWOEwYNqdI8ZhfoqUeJ8IzzzsO8zRqJW1KkIpP5QlDJCLHMRNWgCKMBbKQ_W-jIZbvkEsEkm8vsE7hSQ" alt="Midnight Train to Kyoto" class="w-12 h-12 rounded-sm object-cover shrink-0">
+            <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Midnight Train to Kyoto</h3>
+              <div class="flex items-center gap-gutter-sm">
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Haruka Nakamura</p>
+                <span class="inline-flex items-center gap-gutter-xs shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAh9QJ4cPjhPG4Y7WlscgeDZ4cGSTvZidoA3dnm5qRVtFCp6Y2x4VrRlmjJBsACYImaFateQHQeUtj-9sQDWhY4i_qYcmYpUd0gQtcoee0hVzaqxvKOc3nyTmLPHxvkeqaMqu0vywbW50GGpxQaMO2KnX3ISeSKolxxt4tV885ZBAlGKA2pB8SCRgG8N79d8CTgHD8jMl1S7m5l9OBNrn75cvKT9v752hs7pIKG1bumluFpbtOF-g" alt class="w-4 h-4 rounded-full object-cover">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Partner</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Remove Midnight Train to Kyoto" class="remove-row-btn inline-flex items-center justify-center min-h-touch-target min-w-touch-target rounded-full text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+              </button>
+              <span class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target text-on-surface-variant cursor-grab" aria-hidden="true">
+                <span class="material-symbols-outlined text-headline-md">drag_indicator</span>
+              </span>
+            </div>
+          </article>
+
+          <!-- Row 2 -->
+          <article class="queue-row bg-surface-container rounded-md p-gutter-sm flex items-center gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBuZJDuWmUuDxAi4m4HvDKnC4bf7t6A0adxgzpPs73ONugc4hB69Z4bAYmXW__EjyN5xdNut6u0loAYpXVIVQmFSgrp-8nUb7VhKOF8_GZa7gAhzIEmxhO4NBQpDffoktsWBTvuwYxDeEHQY7ugey3iahv7luRy9bROfWfXPTpsq8tfN1Y5WkojqESxwfoH03TVEzJ2N2CZyvTak8YxSjj7mUKlv1x9zP4izabVFZdcAKQoyn50qkBXSEYn" alt="Late Night Vinyl Side B" class="w-12 h-12 rounded-sm object-cover shrink-0">
+            <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Late Night Vinyl Side B</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Kaitlyn Aurelia Smith</p>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Remove Late Night Vinyl Side B" class="remove-row-btn inline-flex items-center justify-center min-h-touch-target min-w-touch-target rounded-full text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+              </button>
+              <span class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target text-on-surface-variant cursor-grab" aria-hidden="true">
+                <span class="material-symbols-outlined text-headline-md">drag_indicator</span>
+              </span>
+            </div>
+          </article>
+
+          <!-- Row 3 -->
+          <article class="queue-row bg-surface-container rounded-md p-gutter-sm flex items-center gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB6SrL6HbG_AWu1k0ixcQLUn_9CU9n1tT0x5QeGo01Ri3XW5Y-UEgwK33ExqRN_MoSQPlpsL9AWRmv3Y_yU9Od3z-lcM2APMdQ9_zVOkXjeMGtEL2Abk4G-rZcR9G63mWQT0BeGps6DjUeZtro7V5bYib2ZDme2cbdjuq3Ht-Euzp2C9gfbNXIvlleeTcijn5XjQEE5tGTfAWh-a5VpO6yR8hme5v6Lf0LMrT2Edxt5PiTiWhJK3s6TJzvK3sw" alt="Quiet Cabin in Rainy Pines" class="w-12 h-12 rounded-sm object-cover shrink-0">
+            <div class="flex flex-col gap-gutter-xs min-w-0 flex-1">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Quiet Cabin in Rainy Pines</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant truncate">Nils Frahm</p>
+            </div>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Remove Quiet Cabin in Rainy Pines" class="remove-row-btn inline-flex items-center justify-center min-h-touch-target min-w-touch-target rounded-full text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+              </button>
+              <span class="inline-flex items-center justify-center min-h-touch-target min-w-touch-target text-on-surface-variant cursor-grab" aria-hidden="true">
+                <span class="material-symbols-outlined text-headline-md">drag_indicator</span>
+              </span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Recently played together -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Recently played together</h2>
+
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <a href="../watching-video/WatchingVideo.html" class="flex flex-col gap-gutter-xs group">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAkvHCAi9KQSazRFGM61v0dMKfeSICO25JL6IuCadrAlrk2vfQO9cfNlpp6ya7qHzd-ux8HqcufrTzEiXl607a07dZKv1g9lcvZriw4GwCQOZukWpnkXkiMSJoc4FK3k4X3VRzR0i19gmwE8jehNIiy0g9hx__8TGb9ASEd2vaxfYK7uhRWOEwYNqdI8ZhfoqUeJ8IzzzsO8zRqJW1KkIpP5QlDJCLHMRNWgCKMBbKQ_W-jIZbvkEsEkm8vsE7hSQ" alt="Night Train" class="w-full aspect-square rounded-md object-cover">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant group-hover:text-on-surface truncate">Night Train</span>
+          </a>
+          <a href="../watching-video/WatchingVideo.html" class="flex flex-col gap-gutter-xs group">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB6SrL6HbG_AWu1k0ixcQLUn_9CU9n1tT0x5QeGo01Ri3XW5Y-UEgwK33ExqRN_MoSQPlpsL9AWRmv3Y_yU9Od3z-lcM2APMdQ9_zVOkXjeMGtEL2Abk4G-rZcR9G63mWQT0BeGps6DjUeZtro7V5bYib2ZDme2cbdjuq3Ht-Euzp2C9gfbNXIvlleeTcijn5XjQEE5tGTfAWh-a5VpO6yR8hme5v6Lf0LMrT2Edxt5PiTiWhJK3s6TJzvK3sw" alt="Rainy Pines" class="w-full aspect-square rounded-md object-cover">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant group-hover:text-on-surface truncate">Rainy Pines</span>
+          </a>
+          <a href="../watching-video/WatchingVideo.html" class="flex flex-col gap-gutter-xs group">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBuZJDuWmUuDxAi4m4HvDKnC4bf7t6A0adxgzpPs73ONugc4hB69Z4bAYmXW__EjyN5xdNut6u0loAYpXVIVQmFSgrp-8nUb7VhKOF8_GZa7gAhzIEmxhO4NBQpDffoktsWBTvuwYxDeEHQY7ugey3iahv7luRy9bROfWfXPTpsq8tfN1Y5WkojqESxwfoH03TVEzJ2N2CZyvTak8YxSjj7mUKlv1x9zP4izabVFZdcAKQoyn50qkBXSEYn" alt="Amber Side B" class="w-full aspect-square rounded-md object-cover">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant group-hover:text-on-surface truncate">Amber Side B</span>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom: full-width quiet button "Add a song" -->
+    <footer class="pt-gutter-xs pb-gutter-xs">
+      <a href="../queue-picker/QueuePicker.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-touch-target px-gutter-lg rounded-full bg-surface-container-high text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg">Add a song</span>
+      </a>
+    </footer>
+
+  </div>
+
+  <script>
+    document.querySelectorAll('.remove-row-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.queue-row');
+        if (row) row.remove();
+      });
+    });
+  </script>
+
+
+</body></html>

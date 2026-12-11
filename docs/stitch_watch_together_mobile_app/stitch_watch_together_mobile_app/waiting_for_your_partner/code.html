@@ -1,0 +1,163 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Waiting for your partner — Watch Together</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amber': '#E8A33D',
+        'primary': '#E8A33D',
+        'on-primary': '#2A1800',
+        'primary-container': '#462B00',
+        'on-primary-container': '#FFDDB5',
+        'surface': '#101014',
+        'surface-container-low': '#16161B',
+        'surface-container': '#1B1B1F',
+        'surface-container-high': '#25252B',
+        'surface-container-highest': '#303034',
+        'on-surface': '#F5F2EC',
+        'on-surface-variant': '#ACAAB0',
+        'outline': '#5F5E63',
+        'outline-variant': '#303034',
+        'error': '#FF897D',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'lyric': ['"Poppins"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', fontWeight: '600' }],
+        'lyric-active': ['26px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'lyric-inactive': ['20px', { lineHeight: '30px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Poppins:wght@500;600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col justify-between px-page-margin py-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top spacer for vertical centering -->
+    <div class="h-gutter-lg" aria-hidden="true"></div>
+
+    <!-- Center: Logo, heading, warm line, room link card, and earphones note -->
+    <main class="flex flex-col items-center text-center gap-gutter-lg my-auto">
+      <div class="flex flex-col items-center gap-gutter-md">
+        <!-- Two overlapping circles logo -->
+        <svg width="64" height="44" viewBox="0 0 64 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="24" cy="22" r="16" stroke="#F5F2EC" stroke-width="2"></circle>
+          <circle cx="40" cy="22" r="16" stroke="#E8A33D" stroke-width="2"></circle>
+          <path d="M30 16.5L38 22L30 27.5V16.5Z" fill="#E8A33D"></path>
+        </svg>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-on-surface text-balance">
+          Waiting for your partner
+        </h1>
+
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant text-balance max-w-xs">
+          Send them this link and they can join with one tap.
+        </p>
+      </div>
+
+      <!-- Room link card -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full bg-surface-container rounded-lg p-gutter-md flex flex-col gap-gutter-md text-left">
+        <div class="bg-surface-container-low rounded-md px-gutter-md py-gutter-sm border border-outline-variant">
+          <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface truncate">watch.example/r/quiet-room-42</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button id="copy-link-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span id="copy-link-label" data-design-text-token="label-lg">Copy link</span>
+          </button>
+
+          <button id="share-link-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center min-h-touch-target px-gutter-md rounded-full bg-surface-container-high text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span data-design-text-token="label-lg">Share</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Quiet note with headphone icon -->
+      <div class="inline-flex items-center gap-gutter-sm text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">headphones</span>
+        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Earphones recommended</span>
+      </div>
+    </main>
+
+    <!-- Bottom: small text button "Leave room" -->
+    <footer class="flex items-center justify-center pb-gutter-sm">
+      <a href="../room-entry/RoomEntry.html" class="inline-flex items-center justify-center min-h-touch-target px-gutter-lg rounded-full text-on-surface-variant font-label text-label-lg hover:text-on-surface transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="label-lg">Leave room</span>
+      </a>
+    </footer>
+
+  </div>
+
+  <script>
+    const copyBtn = document.getElementById('copy-link-btn');
+    const copyLabel = document.getElementById('copy-link-label');
+    if (copyBtn && copyLabel) {
+      copyBtn.addEventListener('click', () => {
+        copyLabel.textContent = 'Copied';
+        setTimeout(() => { copyLabel.textContent = 'Copy link'; }, 1800);
+      });
+    }
+  </script>
+
+
+</body></html>
