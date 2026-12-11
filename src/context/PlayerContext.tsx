@@ -13,7 +13,12 @@ import {
   usePersistentYouTube,
   type PlayerStatus,
 } from '../hooks/usePersistentYouTube'
-import { PREPARE_WAIT_MS } from '../lib/messages'
+import {
+  GO_ACK_WAIT_MS,
+  MAX_GO_RETRIES,
+  PREPARE_WAIT_MS,
+  WATCHDOG_MISMATCH_MS,
+} from '../lib/messages'
 import type { PlayerBridge } from '../lib/playerBridge'
 import { syncLog } from '../lib/peerLog'
 import { useRoom } from './RoomContext'
@@ -35,6 +40,30 @@ export const PLAYER_SLOT_ID = 'wt-player-slot'
 
 const DRIFT_SEEK_SEC = 1.5
 
+type Handshake = {
+  gen: number
+  videoId: string
+  at: number
+  localReady: boolean
+  remoteReady: boolean
+  /** Local side has applied go / started playback for this gen. */
+  started: boolean
+  /** Leader received go-ack from follower. */
+  ackReceived: boolean
+  isLeader: boolean
+  prepareTimer?: number
+  goRetryTimer?: number
+  goRetryCount: number
+}
+
+function clearHandshakeTimers(hs: Handshake | null) {
+  if (!hs) return
+  if (hs.prepareTimer) window.clearTimeout(hs.prepareTimer)
+  if (hs.goRetryTimer) window.clearTimeout(hs.goRetryTimer)
+  hs.prepareTimer = undefined
+  hs.goRetryTimer = undefined
+}
+
 export function PlayerHost({ children }: { children: ReactNode }) {
   const room = useRoom()
   const roomRef = useRef(room)
@@ -51,19 +80,14 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     pointerEvents: 'none',
     opacity: 0,
   })
-  const handshakeRef = useRef<{
-    seq: number
-    videoId: string
-    at: number
-    localReady: boolean
-    remoteReady: boolean
-    started: boolean
-    isLeader: boolean
-    timer?: number
-  } | null>(null)
+  const handshakeRef = useRef<Handshake | null>(null)
+  const lastRemoteAtRef = useRef(0)
+  const mismatchSinceRef = useRef<number | null>(null)
 
   const tryStartRef = useRef<() => void>(() => {})
   const markLocalReadyRef = useRef<() => void>(() => {})
+  const sendGoAckRef = useRef<() => void>(() => {})
+  const scheduleGoRetryRef = useRef<() => void>(() => {})
 
   const {
     playerRef,
@@ -86,11 +110,15 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       if (hs && !hs.started && (next === 'cued' || next === 'paused')) {
         markLocalReadyRef.current()
       }
+      // After go applied, ack once we actually reach playing.
+      if (hs && hs.started && next === 'playing') {
+        sendGoAckRef.current()
+      }
       const r = roomRef.current
       if (r.suppressPlayerEventsRef.current) return
       if (hs && !hs.started) return
       if (next === 'buffering') {
-        syncLog('local-buffering', { ignore: true })
+        syncLog('local-buffering', { ignore: true, gen: hs?.gen })
         return
       }
       if (next === 'ended') {
@@ -99,36 +127,73 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     },
   })
 
+  const sendGoAck = useCallback(() => {
+    const hs = handshakeRef.current
+    if (!hs || !hs.started) return
+    syncLog('ack-send', { gen: hs.gen, videoId: hs.videoId })
+    roomRef.current.broadcastGoAck(hs.gen, hs.videoId)
+  }, [])
+
+  sendGoAckRef.current = sendGoAck
+
+  const emitGo = useCallback(
+    (hs: Handshake, reason: string) => {
+      syncLog(reason, { gen: hs.gen, videoId: hs.videoId, at: hs.at, retry: hs.goRetryCount })
+      roomRef.current.broadcastGo(hs.gen, hs.videoId, hs.at)
+    },
+    [],
+  )
+
+  const scheduleGoRetry = useCallback(() => {
+    const hs = handshakeRef.current
+    if (!hs || !hs.isLeader || hs.ackReceived) return
+    if (hs.goRetryTimer) window.clearTimeout(hs.goRetryTimer)
+    hs.goRetryTimer = window.setTimeout(() => {
+      const cur = handshakeRef.current
+      if (!cur || cur.gen !== hs.gen || cur.ackReceived) return
+      if (cur.goRetryCount >= MAX_GO_RETRIES) {
+        syncLog('go-retry-exhausted', { gen: cur.gen, videoId: cur.videoId })
+        return
+      }
+      cur.goRetryCount += 1
+      emitGo(cur, 'go-retry')
+      scheduleGoRetryRef.current()
+    }, GO_ACK_WAIT_MS)
+  }, [emitGo])
+
+  scheduleGoRetryRef.current = scheduleGoRetry
+
   const tryStart = useCallback(() => {
     const hs = handshakeRef.current
     if (!hs || hs.started) return
     if (!(hs.localReady && hs.remoteReady)) return
 
     if (!hs.isLeader) {
-      syncLog('follower-wait-go', { seq: hs.seq, videoId: hs.videoId })
+      syncLog('follower-wait-go', { gen: hs.gen, videoId: hs.videoId })
       return
     }
 
     hs.started = true
-    if (hs.timer) window.clearTimeout(hs.timer)
+    if (hs.prepareTimer) window.clearTimeout(hs.prepareTimer)
+    hs.prepareTimer = undefined
     setSyncingStart(false)
-    syncLog('leader-go', { seq: hs.seq, videoId: hs.videoId, at: hs.at })
-    const r = roomRef.current
-    r.broadcastGo(hs.seq, hs.videoId, hs.at)
+    emitGo(hs, 'leader-go')
     startPlayback(hs.at)
-    r.confirmPlaybackStarted(hs.videoId, hs.at)
-  }, [startPlayback])
+    roomRef.current.confirmPlaybackStarted(hs.videoId, hs.at)
+    // Leader also acks locally (self); still wait for follower ack.
+    scheduleGoRetry()
+  }, [emitGo, scheduleGoRetry, startPlayback])
 
   const markLocalReady = useCallback(() => {
     const hs = handshakeRef.current
     if (!hs || hs.started || hs.localReady) return
     hs.localReady = true
     syncLog('local-ready', {
-      seq: hs.seq,
+      gen: hs.gen,
       videoId: hs.videoId,
       isLeader: hs.isLeader,
     })
-    roomRef.current.broadcastPlayerReady(hs.seq, hs.videoId)
+    roomRef.current.broadcastPlayerReady(hs.gen, hs.videoId)
     tryStart()
   }, [tryStart])
 
@@ -141,42 +206,49 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     hs.localReady = true
     hs.remoteReady = true
     hs.started = true
-    if (hs.timer) window.clearTimeout(hs.timer)
+    if (hs.prepareTimer) window.clearTimeout(hs.prepareTimer)
+    hs.prepareTimer = undefined
     setSyncingStart(false)
     syncLog('timeout-start', {
-      seq: hs.seq,
+      gen: hs.gen,
       videoId: hs.videoId,
       isLeader: hs.isLeader,
     })
     const r = roomRef.current
     if (hs.isLeader) {
-      r.broadcastGo(hs.seq, hs.videoId, hs.at)
+      emitGo(hs, 'leader-go')
+      scheduleGoRetry()
     }
     startPlayback(hs.at)
     r.confirmPlaybackStarted(hs.videoId, hs.at)
-  }, [startPlayback])
+  }, [emitGo, scheduleGoRetry, startPlayback])
 
   const beginHandshake = useCallback(
-    (seq: number, videoId: string, at: number, isLeader: boolean) => {
-      if (handshakeRef.current?.timer) {
-        window.clearTimeout(handshakeRef.current.timer)
-      }
+    (gen: number, videoId: string, at: number, isLeader: boolean) => {
+      clearHandshakeTimers(handshakeRef.current)
       handshakeRef.current = {
-        seq,
+        gen,
         videoId,
         at,
         localReady: false,
         remoteReady: false,
         started: false,
+        ackReceived: false,
         isLeader,
+        goRetryCount: 0,
       }
+      mismatchSinceRef.current = null
+      lastRemoteAtRef.current = at
       setSyncingStart(true)
-      syncLog('prepare', { seq, videoId, at, isLeader })
+      syncLog('prepare', { gen, videoId, at, isLeader })
       cueVideo(videoId, at)
-      handshakeRef.current.timer = window.setTimeout(() => {
+      const hs = handshakeRef.current
+      hs.prepareTimer = window.setTimeout(() => {
         forceStartAfterTimeout()
       }, PREPARE_WAIT_MS)
       window.setTimeout(() => {
+        const cur = handshakeRef.current
+        if (!cur || cur.gen !== gen || cur.started) return
         const p = playerRef.current
         if (!p) return
         try {
@@ -192,46 +264,71 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     [cueVideo, forceStartAfterTimeout, playerRef],
   )
 
+  const applyGo = useCallback(
+    (gen: number, videoId: string, at: number, role: string) => {
+      const hs = handshakeRef.current
+      const r = roomRef.current
+
+      // Stale generation — drop.
+      if (hs && hs.gen !== gen) {
+        syncLog('go-stale-drop', { gen, current: hs.gen, videoId })
+        return
+      }
+
+      // Idempotent: already started this gen → re-ack and ensure playing.
+      if (hs && hs.gen === gen && hs.started) {
+        syncLog('go-dup', { gen, videoId, role })
+        withSuppress((p) => {
+          p.seekTo(at, true)
+          p.playVideo()
+        })
+        sendGoAck()
+        return
+      }
+
+      if (hs && hs.gen === gen) {
+        hs.started = true
+        if (hs.prepareTimer) window.clearTimeout(hs.prepareTimer)
+        hs.prepareTimer = undefined
+      }
+      setSyncingStart(false)
+      syncLog('go-apply', { gen, videoId, at, role })
+      startPlayback(at)
+      r.confirmPlaybackStarted(videoId, at)
+      // Ack immediately; also again when YT reports playing.
+      sendGoAck()
+    },
+    [sendGoAck, startPlayback, withSuppress],
+  )
+
   // Keep bridge registered across RoomContext identity churn (heartbeat/playback).
   useEffect(() => {
     const bridge: PlayerBridge = {
       beginHandshake,
-      onRemotePlayerReady: (seq, videoId) => {
+      onRemotePlayerReady: (gen, videoId) => {
         const hs = handshakeRef.current
         if (!hs || hs.started) return
-        if (hs.seq !== seq || hs.videoId !== videoId) return
-        hs.remoteReady = true
-        syncLog('remote-ready', { seq, videoId, isLeader: hs.isLeader })
-        tryStartRef.current()
-      },
-      onGo: (seq, videoId, at) => {
-        const hs = handshakeRef.current
-        const r = roomRef.current
-        if (hs && hs.seq === seq) {
-          if (hs.started) {
-            syncLog('go-dup-ignored', { seq, videoId })
-            return
-          }
-          hs.started = true
-          if (hs.timer) window.clearTimeout(hs.timer)
-          setSyncingStart(false)
-          syncLog('go-apply', { seq, videoId, at, role: 'handshake' })
-          startPlayback(at)
-          r.confirmPlaybackStarted(videoId, at)
+        if (hs.gen !== gen || hs.videoId !== videoId) {
+          syncLog('remote-ready-stale', { gen, videoId, current: hs.gen })
           return
         }
-        setSyncingStart(false)
-        syncLog('go-apply', { seq, videoId, at, role: 'late' })
-        withSuppress((p) => {
-          const data = p.getVideoData?.()
-          if (data?.video_id !== videoId) {
-            p.loadVideoById({ videoId, startSeconds: at })
-          } else {
-            p.seekTo(at, true)
-          }
-          p.playVideo()
-        })
-        r.confirmPlaybackStarted(videoId, at)
+        hs.remoteReady = true
+        syncLog('remote-ready', { gen, videoId, isLeader: hs.isLeader })
+        tryStartRef.current()
+      },
+      onGo: (gen, videoId, at) => {
+        applyGo(gen, videoId, at, 'handshake')
+      },
+      onGoAck: (gen, videoId) => {
+        const hs = handshakeRef.current
+        if (!hs || hs.gen !== gen || hs.videoId !== videoId) {
+          syncLog('ack-stale-drop', { gen, videoId, current: hs?.gen })
+          return
+        }
+        hs.ackReceived = true
+        if (hs.goRetryTimer) window.clearTimeout(hs.goRetryTimer)
+        hs.goRetryTimer = undefined
+        syncLog('ack-recv', { gen, videoId, isLeader: hs.isLeader })
       },
       pause,
       resume,
@@ -247,11 +344,11 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     roomRef.current.registerPlayerBridge(bridge)
     return () => roomRef.current.registerPlayerBridge(null)
   }, [
+    applyGo,
     beginHandshake,
     pause,
     resume,
     seek,
-    startPlayback,
     stop,
     withSuppress,
     playerRef,
@@ -274,24 +371,80 @@ export function PlayerHost({ children }: { children: ReactNode }) {
 
   const applyRemoteCommand = room.applyRemoteCommand
   const playbackVideoId = room.playback.video?.videoId
+  const playbackGen = room.playbackGen
   useEffect(() => {
     const msg = applyRemoteCommand
     if (!msg || msg.type !== 'heartbeat') return
     const r = roomRef.current
-    if (!msg.videoId || msg.videoId !== playbackVideoId) {
+    const gen = msg.gen ?? msg.seq
+    if (
+      !msg.videoId ||
+      msg.videoId !== playbackVideoId ||
+      (playbackGen > 0 && gen !== playbackGen)
+    ) {
+      syncLog('hb-stale-drop', {
+        gen,
+        videoId: msg.videoId,
+        currentGen: playbackGen,
+        currentVideo: playbackVideoId,
+      })
       r.consumeRemoteCommand()
       return
     }
+    lastRemoteAtRef.current = msg.at
     const local = playerRef.current?.getCurrentTime?.() ?? 0
     const behind = msg.at - local
     if (behind > DRIFT_SEEK_SEC) {
-      syncLog('drift-seek', { local, remote: msg.at, behind })
+      syncLog('drift-seek', { gen, local, remote: msg.at, behind })
       withSuppress((p) => {
         p.seekTo(msg.at, true)
       })
     }
     r.consumeRemoteCommand()
-  }, [applyRemoteCommand, playbackVideoId, playerRef, withSuppress])
+  }, [applyRemoteCommand, playbackGen, playbackVideoId, playerRef, withSuppress])
+
+  // Authority vs local player watchdog.
+  const authPlaying = room.playback.playing
+  const authVideoId = room.playback.video?.videoId ?? null
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const hs = handshakeRef.current
+      if (hs && !hs.started) {
+        mismatchSinceRef.current = null
+        return
+      }
+      if (!authVideoId) {
+        mismatchSinceRef.current = null
+        return
+      }
+      if (status !== 'playing' && status !== 'paused') return
+
+      const mismatch =
+        (authPlaying && status === 'paused') || (!authPlaying && status === 'playing')
+      if (!mismatch) {
+        mismatchSinceRef.current = null
+        return
+      }
+      const now = Date.now()
+      if (mismatchSinceRef.current == null) mismatchSinceRef.current = now
+      if (now - mismatchSinceRef.current < WATCHDOG_MISMATCH_MS) return
+
+      const gen = hs?.gen ?? playbackGen
+      if (authPlaying && status === 'paused') {
+        const at = lastRemoteAtRef.current || roomRef.current.playback.position
+        syncLog('watchdog-play', { gen, videoId: authVideoId, at })
+        withSuppress((p) => {
+          p.seekTo(at, true)
+          p.playVideo()
+        })
+      } else if (!authPlaying && status === 'playing') {
+        syncLog('watchdog-pause', { gen, videoId: authVideoId })
+        pause()
+      }
+      mismatchSinceRef.current = null
+    }, 500)
+    return () => window.clearInterval(id)
+  }, [authPlaying, authVideoId, pause, playbackGen, status, withSuppress])
 
   const visible = room.screen === 'watch' && Boolean(room.playback.video)
   useEffect(() => {

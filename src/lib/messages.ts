@@ -29,6 +29,9 @@ export interface RoomSnapshot {
   seq: number
 }
 
+/** Song generation — prepare bumps this; stale gens are dropped. */
+export type SyncGen = number
+
 export type WireMessage =
   | {
       type: 'hello'
@@ -43,12 +46,14 @@ export type WireMessage =
       type: 'state-sync'
       t: number
       seq: number
+      gen?: SyncGen
       snapshot: RoomSnapshot
     }
   | {
       type: 'play'
       t: number
       seq: number
+      gen: SyncGen
       videoId: string
       at: number
     }
@@ -56,6 +61,7 @@ export type WireMessage =
       type: 'pause'
       t: number
       seq: number
+      gen: SyncGen
       videoId: string
       at: number
     }
@@ -63,6 +69,7 @@ export type WireMessage =
       type: 'seek'
       t: number
       seq: number
+      gen: SyncGen
       videoId: string
       at: number
     }
@@ -70,6 +77,7 @@ export type WireMessage =
       type: 'load'
       t: number
       seq: number
+      gen?: SyncGen
       video: VideoItem
       at: number
       playing: boolean
@@ -78,16 +86,18 @@ export type WireMessage =
       type: 'next'
       t: number
       seq: number
+      gen?: SyncGen
       video: VideoItem | null
       queue: QueueItem[]
       at: number
       playing: boolean
     }
   | {
-      /** Cue a video and wait for both sides before playing. */
+      /** Cue a video and wait for both sides before playing. `seq` is the generation. */
       type: 'prepare'
       t: number
       seq: number
+      gen: SyncGen
       video: VideoItem
       at: number
       queue?: QueueItem[]
@@ -97,20 +107,31 @@ export type WireMessage =
       type: 'player-ready'
       t: number
       seq: number
+      gen: SyncGen
       videoId: string
     }
   | {
-      /** Both sides (or timeout) — start playback now. */
+      /** Both sides (or timeout) — start playback now. Idempotent per gen. */
       type: 'go'
       t: number
       seq: number
+      gen: SyncGen
       videoId: string
       at: number
+    }
+  | {
+      /** Follower (or peer) confirms local player reached playing after go. */
+      type: 'go-ack'
+      t: number
+      seq: number
+      gen: SyncGen
+      videoId: string
     }
   | {
       type: 'heartbeat'
       t: number
       seq: number
+      gen: SyncGen
       videoId: string | null
       at: number
       playing: boolean
@@ -119,11 +140,13 @@ export type WireMessage =
       type: 'buffering'
       t: number
       seq: number
+      gen?: SyncGen
     }
   | {
       type: 'ready'
       t: number
       seq: number
+      gen?: SyncGen
       at: number
     }
   | {
@@ -143,4 +166,14 @@ export function isNewer(incoming: { t: number; seq: number }, current: { t: numb
   return incoming.seq >= current.seq
 }
 
+/** Resolve generation: prefer explicit gen, else seq (prepare-era messages). */
+export function messageGen(msg: { gen?: number; seq: number }): number {
+  return msg.gen ?? msg.seq
+}
+
 export const PREPARE_WAIT_MS = 5000
+/** Leader resends go if follower ack is missing. */
+export const GO_ACK_WAIT_MS = 3000
+/** Authority vs local player mismatch before self-heal. */
+export const WATCHDOG_MISMATCH_MS = 2000
+export const MAX_GO_RETRIES = 5

@@ -12,6 +12,7 @@ import { pushRecentlyPlayed, loadRecentlyPlayed } from '../lib/history'
 import { newId } from '../lib/format'
 import {
   isNewer,
+  messageGen,
   type ChatMessage,
   type PlaybackState,
   type WireMessage,
@@ -78,9 +79,12 @@ type RoomContextValue = {
   applyRemoteCommand: WireMessage | null
   consumeRemoteCommand: () => void
   registerPlayerBridge: (bridge: PlayerBridge | null) => void
-  broadcastPlayerReady: (seq: number, videoId: string) => void
-  broadcastGo: (seq: number, videoId: string, at: number) => void
+  broadcastPlayerReady: (gen: number, videoId: string) => void
+  broadcastGo: (gen: number, videoId: string, at: number) => void
+  broadcastGoAck: (gen: number, videoId: string) => void
   confirmPlaybackStarted: (videoId: string, at: number) => void
+  /** Current song generation (prepare seq). */
+  playbackGen: number
   suppressPlayerEventsRef: React.MutableRefObject<boolean>
 }
 
@@ -114,6 +118,9 @@ export function RoomProvider({
   const [handshakeSyncing, setHandshakeSyncing] = useState(false)
 
   const seqRef = useRef(0)
+  /** Song generation — advanced on every prepare; stale gens dropped. */
+  const genRef = useRef(0)
+  const [playbackGen, setPlaybackGen] = useState(0)
   const lastRemoteMetaRef = useRef({ t: 0, seq: 0 })
   const lastAppliedSeqRef = useRef(0)
   const playbackRef = useRef(playback)
@@ -124,6 +131,28 @@ export function RoomProvider({
   playbackRef.current = playback
   queueRef.current = queue
   screenRef.current = screen
+
+  const adoptGeneration = (gen: number) => {
+    genRef.current = gen
+    setPlaybackGen(gen)
+    // Drop in-flight heartbeat from the previous song.
+    setApplyRemoteCommand(null)
+    setApplyingRemote(false)
+  }
+
+  /** Drop sync messages from a previous song generation. */
+  const acceptGen = (incoming: { gen?: number; seq: number }, kind: string) => {
+    const gen = messageGen(incoming)
+    if (genRef.current > 0 && gen < genRef.current) {
+      syncLog('stale-gen-drop', { kind, gen, current: genRef.current })
+      return false
+    }
+    if (genRef.current > 0 && gen !== genRef.current && kind !== 'prepare') {
+      syncLog('stale-gen-drop', { kind, gen, current: genRef.current, reason: 'mismatch' })
+      return false
+    }
+    return true
+  }
 
   const bumpSeq = () => {
     const next = seqRef.current + 1
@@ -204,10 +233,12 @@ export function RoomProvider({
       setQueue(msg.snapshot.queue)
       if (msg.snapshot.playback.video) {
         const v = msg.snapshot.playback.video
+        const gen = messageGen(msg)
+        adoptGeneration(gen)
         setHandshakeSyncing(true)
         // Follower of remote snapshot — never lead the go.
         bridgeRef.current?.beginHandshake(
-          msg.seq,
+          gen,
           v.videoId,
           msg.snapshot.playback.position,
           false,
@@ -218,26 +249,45 @@ export function RoomProvider({
 
     // Buffering is informational only — never pause the other side.
     if (msg.type === 'buffering') {
-      syncLog('recv-buffering-ignored', { seq: msg.seq })
+      syncLog('recv-buffering-ignored', { gen: messageGen(msg) })
       return
     }
 
     if (msg.type === 'ready') {
-      syncLog('recv-ready-ignored', { seq: msg.seq })
+      syncLog('recv-ready-ignored', { gen: messageGen(msg) })
       return
     }
 
     if (msg.type === 'player-ready') {
-      syncLog('recv-player-ready', { seq: msg.seq, videoId: msg.videoId })
-      bridgeRef.current?.onRemotePlayerReady(msg.seq, msg.videoId)
+      const gen = messageGen(msg)
+      if (!acceptGen(msg, 'player-ready')) return
+      syncLog('recv-player-ready', { gen, videoId: msg.videoId })
+      bridgeRef.current?.onRemotePlayerReady(gen, msg.videoId)
+      return
+    }
+
+    if (msg.type === 'go-ack') {
+      const gen = messageGen(msg)
+      if (!acceptGen(msg, 'go-ack')) return
+      syncLog('recv-ack', { gen, videoId: msg.videoId })
+      bridgeRef.current?.onGoAck(gen, msg.videoId)
       return
     }
 
     if (msg.type === 'go') {
+      const gen = messageGen(msg)
+      if (!acceptGen(msg, 'go')) return
+      // Test hook: drop one go to verify retry / watchdog recovery.
+      const w = window as Window & { __wtDropGoOnce?: boolean }
+      if (w.__wtDropGoOnce) {
+        w.__wtDropGoOnce = false
+        syncLog('go-dropped-test', { gen, videoId: msg.videoId })
+        return
+      }
       if (!acceptSeq(msg, 'go')) return
-      syncLog('recv-go', { seq: msg.seq, videoId: msg.videoId, at: msg.at })
+      syncLog('recv-go', { gen, videoId: msg.videoId, at: msg.at })
       withRemoteSuppress(() => {
-        bridgeRef.current?.onGo(msg.seq, msg.videoId, msg.at)
+        bridgeRef.current?.onGo(gen, msg.videoId, msg.at)
       })
       setHandshakeSyncing(false)
       setPlayback((p) =>
@@ -250,8 +300,10 @@ export function RoomProvider({
 
     if (msg.type === 'prepare') {
       if (!acceptSeq(msg, 'prepare')) return
+      const gen = messageGen(msg)
+      adoptGeneration(gen)
       syncLog('recv-prepare', {
-        seq: msg.seq,
+        gen,
         videoId: msg.video.videoId,
         at: msg.at,
       })
@@ -267,7 +319,7 @@ export function RoomProvider({
       if (screenRef.current === 'waiting' || screenRef.current === 'entry') {
         setScreen('watch')
       }
-      bridgeRef.current?.beginHandshake(msg.seq, msg.video.videoId, msg.at, false)
+      bridgeRef.current?.beginHandshake(gen, msg.video.videoId, msg.at, false)
       return
     }
 
@@ -287,6 +339,8 @@ export function RoomProvider({
       if (!acceptSeq(msg, msg.type)) return
       if (msg.type === 'next') setQueue(msg.queue)
       if (msg.video) {
+        const gen = messageGen(msg)
+        adoptGeneration(gen)
         setPlayback({
           video: msg.video,
           playing: false,
@@ -298,15 +352,24 @@ export function RoomProvider({
         if (screenRef.current === 'waiting' || screenRef.current === 'entry') {
           setScreen('watch')
         }
-        bridgeRef.current?.beginHandshake(msg.seq, msg.video.videoId, msg.at, false)
+        bridgeRef.current?.beginHandshake(gen, msg.video.videoId, msg.at, false)
       }
       return
     }
 
     // Heartbeat: position correction only — never mutates authoritative playing.
     if (msg.type === 'heartbeat') {
+      const gen = messageGen(msg)
+      if (genRef.current > 0 && gen !== genRef.current) {
+        syncLog('hb-gen-drop', { gen, current: genRef.current, videoId: msg.videoId })
+        return
+      }
+      if (msg.videoId && playbackRef.current.video?.videoId !== msg.videoId) {
+        syncLog('hb-video-drop', { gen, videoId: msg.videoId })
+        return
+      }
       syncLog('recv-heartbeat', {
-        seq: msg.seq,
+        gen,
         at: msg.at,
         playing: msg.playing,
       })
@@ -316,11 +379,13 @@ export function RoomProvider({
     }
 
     if (msg.type === 'play' || msg.type === 'pause' || msg.type === 'seek') {
+      if (!acceptGen(msg, msg.type)) return
       if (!acceptSeq(msg, msg.type)) return
+      const gen = messageGen(msg)
       const playing =
         msg.type === 'pause' ? false : msg.type === 'play' ? true : playbackRef.current.playing
       syncLog(`recv-${msg.type}`, {
-        seq: msg.seq,
+        gen,
         videoId: msg.videoId,
         at: msg.at,
         playing,
@@ -383,14 +448,16 @@ export function RoomProvider({
     const s = bumpSeq()
     const t = Date.now()
     lastAppliedSeqRef.current = Math.max(lastAppliedSeqRef.current, s)
+    adoptGeneration(s)
     setPlayback({ video, playing: false, position: 0, updatedAt: t })
     setRecent(pushRecentlyPlayed(video))
     setHandshakeSyncing(true)
-    syncLog('send-prepare', { seq: s, videoId: video.videoId, pending: true })
+    syncLog('send-prepare', { gen: s, videoId: video.videoId, pending: true })
     send({
       type: 'prepare',
       t,
       seq: s,
+      gen: s,
       video,
       at: 0,
     })
@@ -410,6 +477,8 @@ export function RoomProvider({
     setPlayback(emptyPlayback)
     setQueue([])
     setHandshakeSyncing(false)
+    genRef.current = 0
+    setPlaybackGen(0)
     bridgeRef.current = null
     clearSelectDraft()
   }, [connectLeave])
@@ -437,12 +506,14 @@ export function RoomProvider({
       const s = bumpSeq()
       const t = Date.now()
       lastAppliedSeqRef.current = Math.max(lastAppliedSeqRef.current, s)
+      adoptGeneration(s)
       pendingPlayRef.current = null
-      syncLog('send-prepare', { seq: s, videoId: video.videoId })
+      syncLog('send-prepare', { gen: s, videoId: video.videoId })
       broadcast({
         type: 'prepare',
         t,
         seq: s,
+        gen: s,
         video,
         at: 0,
       })
@@ -455,26 +526,28 @@ export function RoomProvider({
     const video = playbackRef.current.video
     if (!video) return
     const s = bumpSeq()
+    const gen = genRef.current || s
     const t = Date.now()
     lastAppliedSeqRef.current = Math.max(lastAppliedSeqRef.current, s)
     const at = bridgeRef.current?.getCurrentTime() ?? playbackRef.current.position
-    syncLog('send-pause', { seq: s, videoId: video.videoId, at })
+    syncLog('send-pause', { gen, videoId: video.videoId, at })
     setPlayback((p) => ({ ...p, playing: false, position: at, updatedAt: t }))
     withRemoteSuppress(() => bridgeRef.current?.pause())
-    broadcast({ type: 'pause', t, seq: s, videoId: video.videoId, at })
+    broadcast({ type: 'pause', t, seq: s, gen, videoId: video.videoId, at })
   }, [broadcast])
 
   const resumePlayback = useCallback(() => {
     const video = playbackRef.current.video
     if (!video) return
     const s = bumpSeq()
+    const gen = genRef.current || s
     const t = Date.now()
     lastAppliedSeqRef.current = Math.max(lastAppliedSeqRef.current, s)
     const at = bridgeRef.current?.getCurrentTime() ?? playbackRef.current.position
-    syncLog('send-play', { seq: s, videoId: video.videoId, at })
+    syncLog('send-play', { gen, videoId: video.videoId, at })
     setPlayback((p) => ({ ...p, playing: true, position: at, updatedAt: t }))
     withRemoteSuppress(() => bridgeRef.current?.resume())
-    broadcast({ type: 'play', t, seq: s, videoId: video.videoId, at })
+    broadcast({ type: 'play', t, seq: s, gen, videoId: video.videoId, at })
   }, [broadcast])
 
   const seekPlayback = useCallback(
@@ -482,12 +555,13 @@ export function RoomProvider({
       const video = playbackRef.current.video
       if (!video) return
       const s = bumpSeq()
+      const gen = genRef.current || s
       const t = Date.now()
       lastAppliedSeqRef.current = Math.max(lastAppliedSeqRef.current, s)
-      syncLog('send-seek', { seq: s, videoId: video.videoId, at })
+      syncLog('send-seek', { gen, videoId: video.videoId, at })
       setPlayback((p) => ({ ...p, position: at, updatedAt: t }))
       withRemoteSuppress(() => bridgeRef.current?.seek(at))
-      broadcast({ type: 'seek', t, seq: s, videoId: video.videoId, at })
+      broadcast({ type: 'seek', t, seq: s, gen, videoId: video.videoId, at })
     },
     [broadcast],
   )
@@ -510,11 +584,13 @@ export function RoomProvider({
     const s = bumpSeq()
     const t = Date.now()
     lastAppliedSeqRef.current = Math.max(lastAppliedSeqRef.current, s)
-    syncLog('send-prepare', { seq: s, videoId: head.videoId, next: true })
+    adoptGeneration(s)
+    syncLog('send-prepare', { gen: s, videoId: head.videoId, next: true })
     broadcast({
       type: 'prepare',
       t,
       seq: s,
+      gen: s,
       video: head,
       at: 0,
       queue: rest,
@@ -603,10 +679,13 @@ export function RoomProvider({
     (at: number, playing: boolean, videoId: string | null) => {
       // Position only locally; do not let YT state flip authoritative playing via HB.
       setPlayback((p) => ({ ...p, position: at }))
+      const gen = genRef.current
+      if (!gen || !videoId) return
       broadcast({
         type: 'heartbeat',
         t: Date.now(),
         seq: seqRef.current,
+        gen,
         videoId,
         at,
         playing,
@@ -634,15 +713,24 @@ export function RoomProvider({
   }, [])
 
   const broadcastPlayerReady = useCallback(
-    (s: number, videoId: string) => {
-      broadcast({ type: 'player-ready', t: Date.now(), seq: s, videoId })
+    (gen: number, videoId: string) => {
+      syncLog('send-ready', { gen, videoId })
+      broadcast({ type: 'player-ready', t: Date.now(), seq: gen, gen, videoId })
     },
     [broadcast],
   )
 
   const broadcastGo = useCallback(
-    (s: number, videoId: string, at: number) => {
-      broadcast({ type: 'go', t: Date.now(), seq: s, videoId, at })
+    (gen: number, videoId: string, at: number) => {
+      syncLog('send-go', { gen, videoId, at })
+      broadcast({ type: 'go', t: Date.now(), seq: gen, gen, videoId, at })
+    },
+    [broadcast],
+  )
+
+  const broadcastGoAck = useCallback(
+    (gen: number, videoId: string) => {
+      broadcast({ type: 'go-ack', t: Date.now(), seq: gen, gen, videoId })
     },
     [broadcast],
   )
@@ -717,7 +805,9 @@ export function RoomProvider({
       registerPlayerBridge,
       broadcastPlayerReady,
       broadcastGo,
+      broadcastGoAck,
       confirmPlaybackStarted,
+      playbackGen,
       suppressPlayerEventsRef,
     }),
     [
@@ -764,7 +854,9 @@ export function RoomProvider({
       registerPlayerBridge,
       broadcastPlayerReady,
       broadcastGo,
+      broadcastGoAck,
       confirmPlaybackStarted,
+      playbackGen,
     ],
   )
 
