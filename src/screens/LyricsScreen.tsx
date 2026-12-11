@@ -23,9 +23,7 @@ export function LyricsScreen() {
   const room = useRoom()
   const player = usePlayerOptional()
   const video = room.playback.video
-  const currentTime = player?.currentTime ?? room.playback.position
   const duration = player?.duration || video?.durationSec || 0
-  const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0
   const playing =
     player?.status === 'playing' ||
     (room.playback.playing && player?.status !== 'paused')
@@ -34,8 +32,11 @@ export function LyricsScreen() {
   const [status, setStatus] = useState<LyricsStatus>('idle')
   const [mode, setMode] = useState<LyricMode>('both')
   const [translateProgress, setTranslateProgress] = useState<string | null>(null)
+  /** Lyric clock — polled only while this screen is mounted (≥250ms). */
+  const [lyricTime, setLyricTime] = useState(0)
   const activeRef = useRef<HTMLButtonElement | null>(null)
   const listRef = useRef<HTMLElement | null>(null)
+  const offsetRef = useRef(0)
 
   useEffect(() => {
     if (!video) {
@@ -59,6 +60,7 @@ export function LyricsScreen() {
       (data) => {
         if (cancelled || data.videoId !== video.videoId) return
         setPayload(data)
+        offsetRef.current = data.offsetSec
         setStatus(data.source === 'none' || data.lines.length === 0 ? 'empty' : 'ready')
         if (data.translateSkipped) setMode('original')
         if (data.translated || data.translateSkipped) setTranslateProgress(null)
@@ -66,6 +68,7 @@ export function LyricsScreen() {
     ).then((data) => {
       if (cancelled || data.videoId !== video.videoId) return
       setPayload(data)
+      offsetRef.current = data.offsetSec
       if (data.translated || data.translateSkipped || isTranslationDone(data)) {
         setTranslateProgress(null)
       }
@@ -76,10 +79,23 @@ export function LyricsScreen() {
     }
   }, [video?.videoId])
 
+  const playerClockRef = useRef(player)
+  playerClockRef.current = player
+  const fallbackPosRef = useRef(room.playback.position)
+  fallbackPosRef.current = room.playback.position
+
+  // Current-line clock only while Lyrics is visible (≥250ms). Does not touch RoomContext.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setLyricTime(playerClockRef.current?.currentTime ?? fallbackPosRef.current)
+    }, 250)
+    return () => window.clearInterval(id)
+  }, [])
+
   const activeIdx = useMemo(() => {
     if (!payload?.lines.length) return -1
-    return activeLineIndex(payload.lines, currentTime, payload.offsetSec)
-  }, [payload, currentTime])
+    return activeLineIndex(payload.lines, lyricTime, offsetRef.current)
+  }, [payload, lyricTime])
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({
@@ -87,6 +103,8 @@ export function LyricsScreen() {
       behavior: 'smooth',
     })
   }, [activeIdx])
+
+  const progress = duration > 0 ? Math.min(100, (lyricTime / duration) * 100) : 0
 
   const onSeekLine = (at: number) => {
     room.seekPlayback(at)

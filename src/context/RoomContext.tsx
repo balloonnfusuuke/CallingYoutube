@@ -255,7 +255,6 @@ export function RoomProvider({
         videoId: msg.video.videoId,
         at: msg.at,
       })
-      prefetchLyrics(msg.video)
       if (msg.queue) setQueue(msg.queue)
       setPlayback({
         video: msg.video,
@@ -428,7 +427,6 @@ export function RoomProvider({
       setRecent(pushRecentlyPlayed(video))
       setPlayback({ video, playing: false, position: 0, updatedAt: Date.now() })
       setHandshakeSyncing(true)
-      prefetchLyrics(video)
 
       // Do not start solo playback when the peer data channel is down.
       if (!dataReady) {
@@ -505,7 +503,6 @@ export function RoomProvider({
     setPlayback({ video: head, playing: false, position: 0, updatedAt: Date.now() })
     setRecent(pushRecentlyPlayed(head))
     setHandshakeSyncing(true)
-    prefetchLyrics(head)
     if (!dataReady) {
       pendingPlayRef.current = head
       return
@@ -657,6 +654,11 @@ export function RoomProvider({
         ? { ...p, playing: true, position: at, updatedAt: Date.now() }
         : p,
     )
+    // Lyrics prefetch only after prepare/go handshake has started playback.
+    const v = playbackRef.current.video
+    if (v?.videoId === videoId) {
+      prefetchLyrics(v)
+    }
   }, [])
 
   const mediaReady = link.mediaOpen && Boolean(remoteStream)
