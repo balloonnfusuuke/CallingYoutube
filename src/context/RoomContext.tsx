@@ -18,6 +18,7 @@ import {
 } from '../lib/messages'
 import type { PlayerBridge } from '../lib/playerBridge'
 import { syncLog } from '../lib/peerLog'
+import { clearSelectDraft } from '../lib/selectDraft'
 import type { QueueItem, VideoItem } from '../lib/search/types'
 import {
   useRoomConnection,
@@ -402,6 +403,7 @@ export function RoomProvider({
     setQueue([])
     setHandshakeSyncing(false)
     bridgeRef.current = null
+    clearSelectDraft()
   }, [connectLeave])
 
   const broadcast = useCallback(

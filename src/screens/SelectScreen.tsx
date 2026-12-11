@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { useRoom } from '../context/RoomContext'
 import { searchVideos } from '../lib/search/client'
 import type { SearchFilter, VideoItem } from '../lib/search/types'
+import { loadSelectDraft, saveSelectDraft } from '../lib/selectDraft'
 
 function PartnerAvatar({ stream }: { stream: MediaStream }) {
   const ref = useRef<HTMLVideoElement>(null)
@@ -32,13 +33,25 @@ const FILTER_LABEL: Record<SearchFilter, string> = {
 
 export function SelectScreen() {
   const room = useRoom()
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<SearchFilter>('all')
-  const [results, setResults] = useState<VideoItem[]>([])
-  const [searched, setSearched] = useState(false)
+  const initial = loadSelectDraft()
+  const [query, setQuery] = useState(initial.query)
+  const [filter, setFilter] = useState<SearchFilter>(initial.filter)
+  const [results, setResults] = useState<VideoItem[]>(initial.results)
+  const [searched, setSearched] = useState(initial.searched)
   const [loading, setLoading] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [addedIds, setAddedIds] = useState<Set<string>>(new Set())
+  const [notice, setNotice] = useState<string | null>(initial.notice)
+  const [addedIds, setAddedIds] = useState<Set<string>>(() => new Set(initial.addedIds))
+
+  useEffect(() => {
+    saveSelectDraft({
+      query,
+      filter,
+      results,
+      searched,
+      notice,
+      addedIds: [...addedIds],
+    })
+  }, [query, filter, results, searched, notice, addedIds])
 
   const runSearch = async () => {
     const q = query.trim()
@@ -65,8 +78,20 @@ export function SelectScreen() {
   return (
     <div className="flex min-h-dvh w-full flex-col justify-between gap-gutter-md px-page-margin py-gutter-md">
       <header className="flex items-center justify-between gap-gutter-sm">
-        <h1 className="font-headline text-headline-md text-on-surface">Watch together</h1>
-        <div className="inline-flex items-center gap-gutter-sm rounded-full bg-surface-container p-gutter-xs pr-gutter-md">
+        <div className="flex min-w-0 flex-1 items-center gap-gutter-sm">
+          <button
+            type="button"
+            aria-label="Back to watch screen"
+            onClick={() => room.setScreen('watch')}
+            className="inline-flex min-h-touch-target min-w-touch-target shrink-0 items-center justify-center rounded-full text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container"
+          >
+            <Icon name="arrow_back" className="text-headline-md" />
+          </button>
+          <h1 className="truncate font-headline text-headline-md text-on-surface">
+            Watch together
+          </h1>
+        </div>
+        <div className="inline-flex shrink-0 items-center gap-gutter-sm rounded-full bg-surface-container p-gutter-xs pr-gutter-md">
           <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-outline-variant bg-surface-container-high">
             {room.remoteStream ? (
               <PartnerAvatar stream={room.remoteStream} />
