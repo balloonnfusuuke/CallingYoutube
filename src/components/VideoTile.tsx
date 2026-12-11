@@ -4,7 +4,7 @@ import { Icon } from './Icon'
 type Props = {
   stream: MediaStream | null
   label: string
-  size: 'self' | 'partner' | 'self-sm' | 'partner-lg'
+  size: 'self' | 'partner' | 'self-sm' | 'partner-lg' | 'lyrics'
   muted?: boolean
   mirror?: boolean
 }
@@ -14,6 +14,7 @@ const sizeClass = {
   partner: 'w-16 h-20 rounded-md',
   'self-sm': 'w-12 h-14 rounded-sm',
   'partner-lg': 'w-20 h-24 rounded-md',
+  lyrics: 'w-14 h-16 rounded-md',
 }
 
 export function VideoTile({

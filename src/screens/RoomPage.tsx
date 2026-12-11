@@ -4,6 +4,7 @@ import { PlayerHost } from '../context/PlayerContext'
 import { RoomProvider, useRoom } from '../context/RoomContext'
 import { sanitizeRoomCode } from '../lib/roomCode'
 import { ChatScreen } from './ChatScreen'
+import { LyricsScreen } from './LyricsScreen'
 import { QueueScreen } from './QueueScreen'
 import { RoomEntryScreen } from './RoomEntryScreen'
 import { RoomFullScreen } from './RoomFullScreen'
@@ -28,6 +29,8 @@ function RoomRouter() {
         return <QueueScreen />
       case 'chat':
         return <ChatScreen />
+      case 'lyrics':
+        return <LyricsScreen />
       case 'watch':
       default:
         return <WatchScreen />

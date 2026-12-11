@@ -47,6 +47,13 @@ export function QueueScreen() {
                   {room.playback.video.channelTitle}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => room.setScreen('lyrics')}
+                className="inline-flex min-h-touch-target shrink-0 items-center justify-center rounded-full bg-surface-container-high px-gutter-md font-label text-label-sm text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest"
+              >
+                Lyrics
+              </button>
             </article>
           ) : (
             <p className="font-body text-body-md text-on-surface-variant">Nothing playing yet</p>

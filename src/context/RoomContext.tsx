@@ -18,6 +18,7 @@ import {
 } from '../lib/messages'
 import type { PlayerBridge } from '../lib/playerBridge'
 import { syncLog } from '../lib/peerLog'
+import { prefetchLyrics } from '../lib/lyrics/fetchLyrics'
 import { clearSelectDraft } from '../lib/selectDraft'
 import type { QueueItem, VideoItem } from '../lib/search/types'
 import {
@@ -25,7 +26,14 @@ import {
   type ConnectionPhase,
 } from '../hooks/useRoomConnection'
 
-export type Screen = 'entry' | 'waiting' | 'watch' | 'select' | 'queue' | 'chat'
+export type Screen =
+  | 'entry'
+  | 'waiting'
+  | 'watch'
+  | 'select'
+  | 'queue'
+  | 'chat'
+  | 'lyrics'
 
 type RoomContextValue = {
   roomCode: string
@@ -247,6 +255,7 @@ export function RoomProvider({
         videoId: msg.video.videoId,
         at: msg.at,
       })
+      prefetchLyrics(msg.video)
       if (msg.queue) setQueue(msg.queue)
       setPlayback({
         video: msg.video,
@@ -419,6 +428,7 @@ export function RoomProvider({
       setRecent(pushRecentlyPlayed(video))
       setPlayback({ video, playing: false, position: 0, updatedAt: Date.now() })
       setHandshakeSyncing(true)
+      prefetchLyrics(video)
 
       // Do not start solo playback when the peer data channel is down.
       if (!dataReady) {
@@ -495,6 +505,7 @@ export function RoomProvider({
     setPlayback({ video: head, playing: false, position: 0, updatedAt: Date.now() })
     setRecent(pushRecentlyPlayed(head))
     setHandshakeSyncing(true)
+    prefetchLyrics(head)
     if (!dataReady) {
       pendingPlayRef.current = head
       return
@@ -521,6 +532,7 @@ export function RoomProvider({
         addedBy: 'you',
         queueId: newId('q'),
       }
+      prefetchLyrics(video)
       setQueue((prev) => {
         const next = [...prev, item]
         const s = bumpSeq()

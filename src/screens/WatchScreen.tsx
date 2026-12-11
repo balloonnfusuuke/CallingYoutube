@@ -152,25 +152,32 @@ export function WatchScreen() {
 
         <main className="flex flex-col gap-gutter-md px-page-margin">
           <section className="flex min-w-0 flex-col gap-gutter-xs">
-            <div className="flex items-center gap-gutter-sm">
-              <h1 className="truncate font-headline text-headline-md text-on-surface">
-                {playback.video.title}
-              </h1>
-              <span className="inline-flex shrink-0 items-center gap-gutter-xs">
-                <span
-                  className={`inline-block h-1.5 w-1.5 rounded-full ${label === 'In sync' ? 'bg-primary' : 'bg-on-surface-variant'}`}
-                  aria-hidden="true"
-                />
-                <span
-                  className={`font-label text-label-sm ${label === 'In sync' ? 'text-primary' : 'text-on-surface-variant'}`}
-                >
-                  {label}
+            <button
+              type="button"
+              onClick={() => setScreen('lyrics')}
+              className="flex min-w-0 flex-col gap-gutter-xs text-left"
+              aria-label="Open lyrics"
+            >
+              <div className="flex items-center gap-gutter-sm">
+                <h1 className="truncate font-headline text-headline-md text-on-surface">
+                  {playback.video.title}
+                </h1>
+                <span className="inline-flex shrink-0 items-center gap-gutter-xs">
+                  <span
+                    className={`inline-block h-1.5 w-1.5 rounded-full ${label === 'In sync' ? 'bg-primary' : 'bg-on-surface-variant'}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`font-label text-label-sm ${label === 'In sync' ? 'text-primary' : 'text-on-surface-variant'}`}
+                  >
+                    {label}
+                  </span>
                 </span>
-              </span>
-            </div>
-            <p className="truncate font-body text-body-md text-on-surface-variant">
-              {playback.video.channelTitle}
-            </p>
+              </div>
+              <p className="truncate font-body text-body-md text-on-surface-variant">
+                {playback.video.channelTitle}
+              </p>
+            </button>
           </section>
 
           <ControlBar
